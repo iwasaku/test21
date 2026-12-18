@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ja" class="preview-html">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>イベント背景プレビュー</title>
+    <link rel="stylesheet" href="styles.css">
+    <style>
+      .preview-shell { width: min(100% - 32px, 920px); margin: 24px auto; }
+      .preview-shell [hidden] { display: none !important; }
+      .preview-controls { display: grid; gap: 12px; margin-bottom: 20px; }
+      .preview-controls label { display: grid; gap: 4px; font-weight: 700; }
+      .preview-controls input, .preview-controls select { width: 100%; min-width: 0; padding: 8px; font: inherit; }
+      .preview-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+      .preview-meta { overflow-wrap: anywhere; }
+      .preview-message { color: #a32036; font-weight: 700; }
+      .preview-stage .story-dialogue > .button { margin-top: 16px; }
+      .preview-choices { list-style: none; padding: 0; }
+      .preview-choices li { padding: 8px; border: 1px solid var(--line); border-radius: 8px; }
+      @media (orientation: landscape) and (max-width: 1000px) and (max-height: 500px) {
+        html.preview-html, .preview-html body { height: auto; overflow: auto; }
+        .preview-stage { height: 75vh; }
+      }
+    </style>
+    <script defer src="events.js"></script>
+    <script defer src="background-preview.js"></script>
+  </head>
+  <body>
+    <main class="preview-shell">
+      <h1>イベント背景プレビュー</h1>
+      <p>通常の進行・セーブには触れません。選択肢は参考表示で、分岐や効果は実行しません。</p>
+      <div class="preview-controls">
+        <label>イベントID・タイトルで検索
+          <input id="search" type="search" autocomplete="off">
+        </label>
+        <label>背景の絞り込み
+          <select id="background-filter">
+            <option value="all">すべて</option>
+            <option value="unset">背景未指定の行を含む</option>
+          </select>
+        </label>
+        <label>イベント
+          <select id="event"></select>
+        </label>
+        <div class="preview-actions">
+          <button id="previous-event" class="button button-secondary" type="button">前のイベント</button>
+          <button id="next-event" class="button button-secondary" type="button">次のイベント</button>
+        </div>
+      </div>
+      <p id="count" role="status"></p>
+      <p id="metadata" class="preview-meta"></p>
+      <p id="image-error" class="preview-message" role="alert" hidden></p>
+      <section id="stage" class="story-stage preview-stage" aria-label="イベントのプレビュー">
+        <div id="visual" class="story-visual" aria-hidden="true">
+          <img id="background" alt="" draggable="false">
+        </div>
+        <div class="story-dialogue">
+          <p id="speaker" class="story-speaker"></p>
+          <p id="text" class="story-text"></p>
+          <div id="choices" class="story-choices" hidden></div>
+        </div>
+      </section>
+      <div class="preview-actions">
+        <button id="previous-line" class="button button-secondary" type="button">前の行</button>
+        <button id="next-line" class="button button-primary" type="button">次の行</button>
+      </div>
+    </main>
+    <noscript>プレビューには JavaScript を有効にしてください。</noscript>
+  </body>
+</html>
