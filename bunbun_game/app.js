@@ -336,7 +336,7 @@
     goTo(state.currentEventId ? "story" : "home");
   }
 
-  const GAME_VERSION = "ver 0.9";
+  const GAME_VERSION = "ver 0.9.1";
 
   function renderTitle() {
     const autoSave = inspectSave("auto");
