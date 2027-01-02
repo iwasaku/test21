@@ -90,22 +90,30 @@
   const SEASON_BONUS = 2;
   const INITIAL_PERSONAL_SKILL = 45;
   const LEGACY_SEASON_CHALLENGES = Object.freeze([
-    { title: "仲間になる", goals: [
-      { id: "foundation", label: "練習と交流を重ねる", requirements: [{ key: "practice", label: "練習", target: 1 }, { key: "members", label: "交流したメンバー", target: 1 }] },
-      { id: "meet", label: "二人の仲間と交流する", requirements: [{ key: "members", label: "交流したメンバー", target: 2 }] },
-    ] },
-    { title: "表現を磨く", goals: [
-      { id: "both_skills", label: "歌唱とダンスを磨く", requirements: [{ key: "vocal", label: "歌唱練習", target: 1 }, { key: "dance", label: "ダンス練習", target: 1 }] },
-      { id: "perform", label: "個人練習をステージに生かす", requirements: [{ key: "individual", label: "歌唱またはダンス練習", target: 1 }, { key: "attend", label: "ライブ参加", target: 1 }] },
-    ] },
-    { title: "活動と生活の両立", goals: [
-      { id: "balance", label: "休息とライブを両立する", requirements: [{ key: "rest", label: "休息", target: 2 }, { key: "attend", label: "ライブ参加", target: 1 }] },
-      { id: "support", label: "休息しながら仲間と支え合う", requirements: [{ key: "rest", label: "休息", target: 1 }, { key: "members", label: "交流したメンバー", target: 2 }] },
-    ] },
-    { title: "ワンマンの準備", goals: [
-      { id: "prepare", label: "歌とダンスを整え、休息する", requirements: [{ key: "vocal", label: "歌唱練習", target: 1 }, { key: "dance", label: "ダンス練習", target: 1 }, { key: "rest", label: "休息", target: 1 }] },
-      { id: "together", label: "仲間との絆と練習を重ねる", requirements: [{ key: "practice", label: "練習", target: 1 }, { key: "members", label: "交流したメンバー", target: 2 }] },
-    ] },
+    {
+      title: "仲間になる", goals: [
+        { id: "foundation", label: "練習と交流を重ねる", requirements: [{ key: "practice", label: "練習", target: 1 }, { key: "members", label: "交流したメンバー", target: 1 }] },
+        { id: "meet", label: "二人の仲間と交流する", requirements: [{ key: "members", label: "交流したメンバー", target: 2 }] },
+      ]
+    },
+    {
+      title: "表現を磨く", goals: [
+        { id: "both_skills", label: "歌唱とダンスを磨く", requirements: [{ key: "vocal", label: "歌唱練習", target: 1 }, { key: "dance", label: "ダンス練習", target: 1 }] },
+        { id: "perform", label: "個人練習をステージに生かす", requirements: [{ key: "individual", label: "歌唱またはダンス練習", target: 1 }, { key: "attend", label: "ライブ参加", target: 1 }] },
+      ]
+    },
+    {
+      title: "活動と生活の両立", goals: [
+        { id: "balance", label: "休息とライブを両立する", requirements: [{ key: "rest", label: "休息", target: 2 }, { key: "attend", label: "ライブ参加", target: 1 }] },
+        { id: "support", label: "休息しながら仲間と支え合う", requirements: [{ key: "rest", label: "休息", target: 1 }, { key: "members", label: "交流したメンバー", target: 2 }] },
+      ]
+    },
+    {
+      title: "ワンマンの準備", goals: [
+        { id: "prepare", label: "歌とダンスを整え、休息する", requirements: [{ key: "vocal", label: "歌唱練習", target: 1 }, { key: "dance", label: "ダンス練習", target: 1 }, { key: "rest", label: "休息", target: 1 }] },
+        { id: "together", label: "仲間との絆と練習を重ねる", requirements: [{ key: "practice", label: "練習", target: 1 }, { key: "members", label: "交流したメンバー", target: 2 }] },
+      ]
+    },
   ]);
   const SEASON_CHALLENGES = Object.freeze(LEGACY_SEASON_CHALLENGES.map((season, index) => ({
     ...season,
@@ -655,7 +663,7 @@
     return {
       ...details,
       liveType,
-      venue: liveType === "weekday" ? details.weekdayVenue : liveType === "oneMan" ? "渋谷WWW" : details.venue,
+      venue: liveType === "weekday" ? details.weekdayVenue : liveType === "oneMan" ? "恵比寿FLUXROOM" : details.venue,
       dateLabel: liveType === "weekday" ? details.weekdayDateLabel : details.dateLabel,
     };
   }
@@ -1124,8 +1132,8 @@
   function getLiveRecognitionGain(record) {
     const baseGain = record.liveType === "oneMan" ? 0
       : record.rating >= 90 ? 6
-      : record.rating >= 70 ? 4
-      : record.rating >= 40 ? 2 : 1;
+        : record.rating >= 70 ? 4
+          : record.rating >= 40 ? 2 : 1;
     if (record.strategy !== "challenge") return baseGain;
     return Math.max(0, baseGain + (getChallengeOutcome(record).succeeded ? 4 : -1));
   }
@@ -1674,8 +1682,8 @@
       return false;
     }
     if ((record.performanceFocus !== undefined
-        && (!["hosted", "oneMan"].includes(record.liveType)
-          || !LIVE_PERFORMANCE_FOCI.includes(record.performanceFocus)))
+      && (!["hosted", "oneMan"].includes(record.liveType)
+        || !LIVE_PERFORMANCE_FOCI.includes(record.performanceFocus)))
       || (record.performanceFocusBonus !== undefined
         && (!Number.isInteger(record.performanceFocusBonus)
           || record.performanceFocusBonus < -10
