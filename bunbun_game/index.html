@@ -3,18 +3,39 @@
 
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+
+  <link rel="icon" href="./favicon/favicon.ico">
+  <link rel="icon" type="image/png" sizes="16x16" href="./favicon/favicon-16x16.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="./favicon/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="./favicon/android-chrome-192x192.png">
+  <link rel="icon" type="image/png" sizes="512x512" href="./favicon/android-chrome-512x512.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./favicon/apple-touch-icon.png">
+
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:site" content="@iwasaku">
+  <meta property="og:url" content="https://iwasaku.github.io/test21/bunbun_game/">
+  <meta property="og:title" content="転生したらサポートメンバーだった私、ステージの上でも恋をしていいですか？">
+  <meta property="og:description" content="1stワンマンライブを目指す、女性アイドルグループの恋愛アドベンチャー。">
+  <meta property="og:image" content="https://iwasaku.github.io/test21/bunbun_game/favicon/android-chrome-192x192.png">
+
   <meta name="theme-color" content="#f6f1ed">
   <meta name="description" content="1stワンマンライブを目指す、女性アイドルグループの恋愛アドベンチャー。">
   <title>転生したらサポートメンバーだった私、ステージの上でも恋をしていいですか？</title>
-  <link rel="stylesheet" href="styles.css">
-  <script defer src="events.js"></script>
-  <script defer src="game.js"></script>
-  <script defer src="app.js"></script>
+  <link rel="stylesheet" href="styles.css?v=6">
+  <script>
+    window.DEBUG_SHOW_RELATIONSHIP_DETAILS = false;//true：詳細表示、false：非表示（※製品版では設定しないか、false にする）
+  </script>
+  <script defer src="viewport.js"></script>
+  <script defer src="events.js?v=18"></script>
+  <script defer src="game.js?v=18"></script>
+  <script defer src="app.js?v=28"></script>
 </head>
 
 <body>
-  <main id="app" class="app-shell" aria-live="polite"></main>
+  <div class="game-viewport">
+    <main id="app" class="app-shell" aria-live="polite"></main>
+  </div>
   <noscript>このゲームを遊ぶには JavaScript を有効にしてください。</noscript>
 </body>
 

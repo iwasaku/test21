@@ -4,15 +4,56 @@
   const app = document.querySelector("#app");
   const game = root.GameModel;
   const storyData = root.StoryEvents;
-  const compactHomeMedia = root.matchMedia?.("(orientation: landscape) and (max-width: 1000px) and (max-height: 500px)");
+  const RELATIONSHIP_HEART_COUNT = 5;
+  const SEASON_THEMES = [
+    { key: "spring", name: "春・始動", period: "第1〜13週", symbol: "✿" },
+    { key: "summer", name: "夏・成長", period: "第14〜26週", symbol: "☼" },
+    { key: "autumn", name: "秋・試練", period: "第27〜39週", symbol: "✦" },
+    { key: "winter", name: "冬・結実", period: "第40〜52週", symbol: "❄" },
+  ];
+  const AFFECTION_STAGE_LABELS = [
+    "まだこれから",
+    "少しずつ親しく",
+    "親しみが深まり",
+    "心を通わせ",
+    "とても親しく",
+    "深い親密さ",
+  ];
+  const TRUST_STAGE_LABELS = [
+    "これから築く",
+    "信頼が芽生え",
+    "信頼が育ち",
+    "安心して頼れる",
+    "強く結ばれた",
+    "深い信頼",
+  ];
+  const MEMBER_CARD_DETAILS = {
+    member_a: { theme: "leader", emblem: "♛", tags: ["リーダー", "メインボーカル"] },
+    member_b: { theme: "designer", emblem: "◇", tags: ["衣裳", "デザイン"] },
+    member_c: { theme: "moodmaker", emblem: "♫", tags: ["広報", "ムードメーカー"] },
+  };
   let state = null;
+  const relationshipSparkleIds = new Set();
   let screen = "title";
   let pendingJob = game.JOB_TYPES.PART_TIME;
   let pendingChoiceId = null;
   let notice = null;
 
+  function setGameState(nextState) {
+    if (state) {
+      for (const characterId of game.CHARACTER_IDS) {
+        if (nextState.affection[characterId] > state.affection[characterId]) {
+          relationshipSparkleIds.add(characterId);
+        }
+      }
+    }
+    state = nextState;
+  }
+
   const screenTitles = {
     title: "転生したらサポートメンバーだった私、ステージの上でも恋をしていいですか？",
+    intro0: "プロローグ",
+    intro1: "プロローグ",
     prologue: "プロローグ",
     job: "仕事を選ぶ",
     home: "今週の活動",
@@ -26,9 +67,15 @@
     weekendLive: "ライブ",
   };
   const bondPerformances = {
-    member_a: "莉子と息を合わせ、歌声を重ねた。",
-    member_b: "紗雪が仕立てた衣裳で、息の合ったステージを披露した。",
-    member_c: "ひなたと一緒に客席を盛り上げた。",
+    member_a: "ムラタと息を合わせ、歌声を重ねた。",
+    member_b: "アスミが仕立てた衣裳で、息の合ったステージを披露した。",
+    member_c: "ミダレと一緒に客席を盛り上げた。",
+  };
+  const livePerformanceFocusLabels = {
+    balanced: "バランス重視",
+    vocal: "歌を聴かせる",
+    dance: "ダンスで魅せる",
+    unity: "一体感を重視",
   };
   const {
     backgroundPaths: BACKGROUND_PATHS,
@@ -36,6 +83,10 @@
     resolveStoryBackground,
     resolveStoryPortraitAt,
   } = storyData;
+
+  function getSeasonTheme(week) {
+    return SEASON_THEMES[Math.min(SEASON_THEMES.length - 1, Math.floor((week - 1) / game.SEASON_WEEKS))];
+  }
 
   function escapeHtml(value) {
     return String(value).replace(/[&<>"']/g, (character) => ({
@@ -45,6 +96,58 @@
       '"': "&quot;",
       "'": "&#39;",
     })[character]);
+  }
+
+  function showRelationshipDebugDetails() {
+    return root.DEBUG_SHOW_RELATIONSHIP_DETAILS === true;
+  }
+
+  function getRelationshipStage(value) {
+    return Math.max(0, Math.min(5, Math.ceil(value / 20)));
+  }
+
+  function renderRelationshipMeter(affection, trust, characterId = null) {
+    const affectionStage = getRelationshipStage(affection);
+    const trustStage = getRelationshipStage(trust);
+    const hearts = Array.from({ length: RELATIONSHIP_HEART_COUNT }, (_, index) => {
+      const filled = index < affectionStage;
+      return `<svg class="relationship-heart${filled ? " is-filled" : ""}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"></path>
+      </svg>`;
+    }).join("");
+
+    return `<span class="relationship-meter${relationshipSparkleIds.has(characterId) ? " is-celebrating" : ""}" role="img"
+      aria-label="親密度：${AFFECTION_STAGE_LABELS[affectionStage]}、信頼：${TRUST_STAGE_LABELS[trustStage]}">
+      <span class="relationship-hearts" aria-hidden="true">${hearts}</span>
+      <span class="relationship-trust-ribbon relationship-trust-level-${trustStage}" aria-hidden="true">
+        ${Array.from({ length: 5 }, (_, index) => `<i${index < trustStage ? ' class="is-filled"' : ""}></i>`).join("")}
+      </span>
+    </span>`;
+  }
+
+  function renderRelationshipLegend() {
+    return '';
+    //    return `<div class="relationship-legend">
+    //      <span>ハート：親密度</span>
+    //      <span>リボンの濃さ：信頼</span>
+    //      <span class="relationship-trust-scale" aria-hidden="true"></span>
+    //      <span class="relationship-scale-labels"><span>これから</span><span>深い</span></span>
+    //    </div>`;
+  }
+
+  function renderRomanceDebugHint(characterId) {
+    if (!showRelationshipDebugDetails()) return "";
+    return `<p class="small-note">開発用：恋愛の返事の目安は親密度${game.ROMANCE_AFFECTION_MIN}以上・信頼${game.ROMANCE_TRUST_MIN}以上。現在：親密度${state.affection[characterId]}・信頼${state.trust[characterId]}。</p>`;
+  }
+
+  function formatActionSummary(summary) {
+    return showRelationshipDebugDetails()
+      ? summary
+      : summary
+        .replace(/（コンディション-\d+）/g, "（コンディションが低下）")
+        .replace(/（練習ボーナス\+\d+）/g, "（練習ボーナス）")
+        .replace(/（仕上げ\+\d+）/g, "（仕上げを獲得）")
+        .replace("（約束を守った：信頼+3）", "（約束を守りました）");
   }
 
   function button(action, label, className = "button button-secondary", disabled = false) {
@@ -58,6 +161,12 @@
         <p class="eyebrow">A LOVE & IDOL STORY</p>
         <h1 tabindex="-1">${title}</h1>
       </header>`;
+  }
+
+  function formatStoryTitle(week, title) {
+    return /^第\d+週(?:・|$)/.test(title)
+      ? title
+      : `第${week}週・${title}`;
   }
 
   function renderConditionNotice() {
@@ -76,9 +185,9 @@
   function renderPracticeBonus() {
     if (state.practiceBonusWeek === null) return "";
     if (state.practiceBonusWeek > state.currentWeek) {
-      return `<p class="placeholder-banner" role="status">来週の最初の練習効果+${game.PRACTICE_BONUS}。使わなければ週末で終了します。</p>`;
+      return `<p class="placeholder-banner" role="status">来週の最初の練習効果${showRelationshipDebugDetails() ? `+${game.PRACTICE_BONUS}` : "が上がります"}。使わなければ週末で終了します。</p>`;
     }
-    return `<p class="placeholder-banner" role="status">今週の最初の練習効果+${game.PRACTICE_BONUS}。${state.illnessActive ? "療養中は練習できません。" : ""}使わなければ週末で終了します。</p>`;
+    return `<p class="placeholder-banner" role="status">今週の最初の練習効果${showRelationshipDebugDetails() ? `+${game.PRACTICE_BONUS}` : "が上がります"}。${state.illnessActive ? "療養中は練習できません。" : ""}使わなければ週末で終了します。</p>`;
   }
 
   function renderPromise() {
@@ -86,10 +195,11 @@
     if (!promise) return "";
     const member = escapeHtml(storyData.characterLabels[promise.characterId]);
     if (promise.status !== "pending") {
+      const trustChange = showRelationshipDebugDetails() ? "（信頼-2）" : "";
       const description = {
         fulfilled: "約束を守りました。",
         notified: "会えないことを事前に連絡しました。",
-        missed: "約束の期限を過ぎました（信頼-2）。",
+        missed: `約束の期限を過ぎました${trustChange}。`,
       }[promise.status];
       const next = promise.status === "fulfilled" ? "約束の会話を確認してください。"
         : state.currentWeek === state.campaignWeeks && state.usedActionSlots >= state.weeklyActionSlots
@@ -103,9 +213,15 @@
     const contact = !state.currentEventId && !state.weekendLiveResolved && !state.campaignFinished
       ? button("notify-promise", "会えないと事前に連絡する（約束を取り消す）")
       : "";
+    const promiseEffect = showRelationshipDebugDetails()
+      ? "通常の交流効果に加えて信頼+3。"
+      : "通常の交流に加えて、相手との信頼も深まります。";
+    const missedEffect = showRelationshipDebugDetails()
+      ? "事前連絡なしでは信頼-2。"
+      : "事前連絡なしで期限を過ぎると、信頼関係に影響します。";
     return `<div class="placeholder-banner" role="status"><strong>${member}との約束：${due}</strong>
-      <p>期限の週に「メンバーとの時間」で相手を選ぶと約束を守れます。通常の交流効果に加えて信頼+3。無料・カフェ・プレゼントのいずれも対象です。</p>
-      <p>今週の自由な行動枠：${remaining}。期限の週末ライブまでに会えない場合、事前連絡なしでは信頼-2。</p>
+      <p>期限の週に「メンバーとの時間」で相手を選ぶと約束を守れます。${promiseEffect}無料・カフェ・プレゼントのいずれも対象です。</p>
+      <p>今週の自由な行動枠：${remaining}。期限の週末ライブまでに会えない場合、${missedEffect}</p>
       ${contact}</div>`;
   }
 
@@ -118,8 +234,8 @@
             : state.weekendLiveResolved || state.campaignFinished ? "今週は使えません。"
               : "";
     return `<div class="placeholder-banner" role="status">
-      <p>有給：残り${state.paidLeaveRemaining}日。1日使うと今週の行動枠が1枠増えます（週1日まで）。${reason}</p>
-      ${reason || state.currentEventId ? "" : button("use-paid-leave", "有給を1日使う（行動枠+1）")}
+      <p>有給：残り${state.paidLeaveRemaining}日。1日使うと今週の行動枠が${showRelationshipDebugDetails() ? "1枠" : ""}増えます（週1日まで）。${reason}</p>
+      ${reason || state.currentEventId ? "" : button("use-paid-leave", `有給を1日使う（行動枠${showRelationshipDebugDetails() ? "+1" : "が増加"}）`)}
     </div>`;
   }
 
@@ -135,7 +251,7 @@
           : "：結果あり"}`
         : null,
     ].filter(Boolean).join("・");
-    return `<details class="status-alerts"${compactHomeMedia?.matches ? "" : " open"}>
+    return `<details class="status-alerts">
       <summary>${escapeHtml(summary)} <span>詳細</span></summary>
       ${conditionNotice}${promiseNotice}
     </details>`;
@@ -145,14 +261,28 @@
     return key === "members" ? "人" : key === "restOnlyWeeks" || key === "attendOnlyWeeks" ? "週" : "回";
   }
 
+  function getSeasonGoalLabel(outcome) {
+    if (!outcome || !Number.isInteger(outcome.season)) return null;
+    return game.SEASON_CHALLENGES[outcome.season - 1]?.goals
+      .find((goal) => goal.id === outcome.goalId)?.label ?? null;
+  }
+
   function renderSeasonChallenge(status) {
     if (!status) return "";
-    const previous = state.lastSeasonOutcome?.season === status.season - 1
-      ? `<p>前シーズンの課題：${state.lastSeasonOutcome.achieved ? "達成" : "未達成"}</p>`
+    const previousOutcome = state.lastSeasonOutcome?.season === status.season - 1
+      ? state.lastSeasonOutcome
+      : null;
+    const previousGoalLabel = getSeasonGoalLabel(previousOutcome);
+    const previous = previousOutcome
+      ? `<p>前シーズンの課題${previousGoalLabel ? `「${escapeHtml(previousGoalLabel)}」` : "（課題名の記録なし）"}：<strong>${previousOutcome.achieved ? "達成" : "未達成"}</strong></p>`
       : "";
     const content = status.goal
-      ? `<p><strong>${escapeHtml(status.goal.label)}</strong>：${status.complete ? "達成" : "進行中"}</p>
-        <ul>${status.requirements.map((item) => `<li>${escapeHtml(item.label)}：${Math.min(item.count, item.target)} / ${item.target}${seasonRequirementUnit(item.key)}</li>`).join("")}</ul>`
+      ? `<div class="season-challenge-current${status.complete ? " is-complete" : ""}">
+          <p><strong>${escapeHtml(status.goal.label)}</strong></p>
+          <p class="season-challenge-status">${status.complete ? "達成！" : "進行中"}</p>
+          ${status.complete ? `<p class="season-challenge-reward">次の節目ライブ評価${showRelationshipDebugDetails() ? `+${game.SEASON_BONUS}` : "が上昇"}（最大100点）</p>` : ""}
+          <ul>${status.requirements.map((item) => `<li>${escapeHtml(item.label)}：${Math.min(item.count, item.target)} / ${item.target}${seasonRequirementUnit(item.key)}</li>`).join("")}</ul>
+        </div>`
       : `<p>行動を始める前に、今シーズンの課題を選んでください。選択後の変更はできません。</p>
         <div class="season-goals">${status.goals.map((goal) => `<button class="button button-secondary" type="button" data-action="choose-season-goal" data-goal="${escapeHtml(goal.id)}">
           <strong>${escapeHtml(goal.label)}</strong><span>${goal.requirements.map((item) => `${escapeHtml(item.label)} ${item.target}${seasonRequirementUnit(item.key)}`).join("・")}</span>
@@ -162,7 +292,7 @@
       ${previous}${content}
       ${status.rulesVersion === 1 ? "<p class=\"small-note\">このシーズンは旧条件で進行中です。次のシーズンから新条件になります。</p>" : ""}
       ${status.season === 3 && status.rulesVersion === 2 ? "<p class=\"small-note\">休息のみの週：行動で休息し、通常ライブに参加しない週。参加のみの週：通常ライブに参加し、行動で休息しない週。平日ライブも対象です。週末ライブ後に確定しますが、第39週は節目ライブの選択前に判定します。</p>" : ""}
-      <p class="small-note">節目ライブの選択前までに達成すると評価+${game.SEASON_BONUS}（最大100点）。未達成のペナルティはありません。ライブ自体への参加は、そのライブの課題達成には数えません。</p>
+      <p class="small-note">${!showRelationshipDebugDetails() ? "" : `節目ライブの選択前までに達成すると評価${showRelationshipDebugDetails() ? `+${game.SEASON_BONUS}` : "が上昇"}（最大100点）。`}未達成のペナルティはありません。ライブ自体への参加は、そのライブの課題達成には数えません。</p>
       <p class="small-note">有料レッスンや療養による自動休養も対象です。ライブ欠席時の休息は数えません。</p>
     </section>`;
   }
@@ -200,27 +330,26 @@
   }
 
   function beginNewGame() {
-    state = game.startCurrentWeek(game.createInitialGameState(pendingJob));
-    state = game.triggerStoryEvent(state, "weekStart");
+    setGameState(game.startCurrentWeek(game.createInitialGameState(pendingJob)));
+    setGameState(game.triggerStoryEvent(state, "weekStart"));
     persistAutosave();
     goTo(state.currentEventId ? "story" : "home");
   }
+
+  const GAME_VERSION = "ver 0.9";
 
   function renderTitle() {
     const autoSave = inspectSave("auto");
 
     return `
       <section class="title-screen">
-        <div class="title-mark" aria-hidden="true">L</div>
-        <p class="eyebrow">A LOVE & IDOL STORY</p>
-        <h1 tabindex="-1">転生したら<br>サポートメンバーだった私、<br><span>ステージの上でも<br>恋をしていいですか？</span></h1>
-        <p class="title-copy">1stワンマンのステージまで、あと52週間。</p>
+        <img class="title-background" src="assets/images/backgrounds/title.png" alt="" draggable="false">
         <div class="title-actions">
           ${button("new-game", "はじめる", "button button-primary")}
           ${button("continue-game", "つづきから", "button button-secondary", !autoSave.data)}
           ${button("saves", "セーブデータ", "button button-secondary")}
         </div>
-        <p class="small-note">仕事とアイドル活動を両立し、1stワンマンのステージを目指しましょう。</p>
+        <p class="title-version">${GAME_VERSION}</p>
         ${autoSave.error
         ? `<p class="storage-error" role="alert">オートセーブを確認できません: ${escapeHtml(autoSave.error)}</p>`
         : ""}
@@ -228,15 +357,59 @@
       </section>`;
   }
 
+  function renderIntroScene(backgroundSrc, lines, nextAction) {
+    return `
+      <section class="page story-page intro-page">
+        ${pageHeader(screenTitles.intro0, "title")}
+        <div class="story-stage">
+          <div class="story-visual" aria-hidden="true">
+            <img class="story-background" src="${backgroundSrc}" alt="" draggable="false">
+          </div>
+          <div class="intro-dialogue">
+            <div class="intro-texts">
+              ${lines.map((line) => `<p class="intro-text">${escapeHtml(line)}</p>`).join("")}
+            </div>
+            ${button(nextAction, "次へ", "button button-primary")}
+          </div>
+        </div>
+      </section>`;
+  }
+
+  function renderIntro0() {
+    return renderIntroScene(
+      "assets/images/backgrounds/intro_0.png",
+      [
+        "紅蓮の空の下、手には一振りの剣。",
+        "古竜を倒すため、私はただ前だけを見て戦い続けた。",
+        "……けれど、最後の一撃は届かない。",
+        "灼熱の炎に飲まれ、意識は白く塗りつぶされた。",
+      ],
+      "intro1"
+    );
+  }
+
+  function renderIntro1() {
+    return renderIntroScene(
+      "assets/images/backgrounds/intro_1.png",
+      [
+        "「――っ、私は……生きているのか？」",
+        "目を覚ますと、眩い光と大歓声。手には剣ではなくマイク。",
+        "私はアイドルグループ『" + escapeHtml(storyData.groupName) + "』のサポートメンバーとしてステージに立っていた。",
+        "仮初めの席でも、このステージを守る覚悟は戦場と同じだ。",
+      ],
+      "prologue"
+    );
+  }
+
   function renderPrologue() {
     return `
       <section class="page prologue-page">
         ${pageHeader(screenTitles.prologue, "title")}
         <article class="social-post" aria-label="公式SNSの投稿">
-          <p class="social-post-account"><strong>${escapeHtml(storyData.groupName)} 公式</strong><br><span>@lumiere_official</span></p>
+          <p class="social-post-account"><strong>${escapeHtml(storyData.groupName)}</strong><br><span>@shihatsu_machi</span></p>
           <p>【お知らせ】</p>
           <p>12月31日、1stワンマンライブを開催します！</p>
-          <p>会場：渋谷WWW<br>一年の最後に、皆さんと最高のステージを作れますように。</p>
+          <p>会場：恵比寿FLUXROOM<br>一年の最後に、皆さんと最高のステージを作れますように。</p>
           <p class="small-note">1月1日・公式SNS</p>
         </article>
         <div class="page-actions">
@@ -259,7 +432,7 @@
             aria-pressed="${partTimeSelected}">
             <span class="choice-kicker">FLEXIBLE</span>
             <strong>アルバイト</strong>
-            <span>シフトを選んで働く。仕事のたびに3,000円を得ます。</span>
+            <span>シフトを選んで働く。仕事のたびに3,000円を得て、コンディション${showRelationshipDebugDetails() ? "-5です" : "が下がります"}。</span>
           </button>
           <button class="choice-card ${officeSelected ? "is-selected" : ""}"
             type="button" data-action="choose-job" data-job="${game.JOB_TYPES.OFFICE}"
@@ -273,6 +446,136 @@
           ${button("start-game", "この仕事で始める", "button button-primary")}
         </div>
       </section>`;
+  }
+
+  function renderWeekCalendar(weekdayLivePending) {
+    const completedActions = state.weekActions.filter((action) => action.type !== "weekdayLive");
+    const pendingActions = Math.max(0, state.weeklyActionSlots - state.usedActionSlots
+      - (weekdayLivePending ? 1 : 0));
+    const actionDays = [1, 3];
+    const actionLabels = {
+      work: { icon: "▣", label: "仕事" },
+      practice: { icon: "♫", label: "練習" },
+      rest: { icon: "☾", label: "休息" },
+      spendTime: { icon: "♡", label: "メンバーとの時間" },
+      consult: { icon: "☏", label: "相談" },
+    };
+    const dayNames = ["月", "火", "水", "木", "金", "土", "日"];
+    const days = Array.from({ length: dayNames.length }, (_, index) => {
+      const isOfficeWorkday = state.jobType === game.JOB_TYPES.OFFICE && [0, 2, 3, 4].includes(index);
+      const isPartTimeUnscheduled = state.jobType === game.JOB_TYPES.PART_TIME && [0, 2, 4].includes(index);
+      return {
+        name: dayNames[index],
+        type: "quiet",
+        icon: "·",
+        title: isOfficeWorkday ? "就業時間" : isPartTimeUnscheduled ? "シフト未定" : "自由時間",
+        note: isOfficeWorkday ? "会社勤務" : isPartTimeUnscheduled ? "シフト待ち" : "予定は自由",
+        entries: [],
+      };
+    });
+
+    const calendarActions = [
+      ...completedActions.map((action) => {
+        const detail = actionLabels[action.type] ?? { icon: "•", label: "予定" };
+        return {
+          type: "complete",
+          icon: detail.icon,
+          title: detail.label,
+          note: formatActionSummary(action.summary),
+        };
+      }),
+      ...Array.from({ length: pendingActions }, () => ({
+        type: "upcoming",
+        icon: "＋",
+        title: state.currentEventId ? "ストーリー" : "行動枠",
+        note: state.currentEventId ? "イベント進行中" : "予定を選ぶ",
+      })),
+    ];
+    calendarActions.forEach((action, index) => {
+      const dayIndex = actionDays[Math.min(index, actionDays.length - 1)];
+      const day = days[dayIndex];
+      day.entries.push(action);
+      day.type = action.type === "upcoming" ? "upcoming" : day.type === "upcoming" ? day.type : "complete";
+    });
+
+    if (game.hasWeekdayLive(state.currentWeek, state.campaignWeeks)) {
+      const liveAction = state.weekActions.find((action) => action.type === "weekdayLive");
+      days[2] = {
+        name: dayNames[2],
+        type: liveAction ? "complete" : "special",
+        icon: "✦",
+        title: "平日ライブ",
+        note: liveAction ? formatActionSummary(liveAction.summary) : "参加方法を選ぶ",
+        entries: [],
+      };
+    } else if (state.currentEventId) {
+      days[2] = {
+        name: dayNames[2],
+        type: "upcoming",
+        icon: "☏",
+        title: "ストーリー",
+        note: "イベント進行中",
+        entries: [],
+      };
+    }
+
+    const weekendRecord = state.liveHistory.find((record) =>
+      record.week === state.currentWeek && record.liveType !== "weekday");
+    const weekendLiveLabel = state.currentWeek === state.campaignWeeks
+      ? "1stワンマン"
+      : game.getWeekendLiveType(state.currentWeek, state.campaignWeeks) === "hosted"
+        ? "主催ライブ"
+        : "対バンライブ";
+    days[5] = {
+      name: dayNames[5],
+      type: weekendRecord ? "complete" : "special",
+      icon: "✦",
+      title: weekendLiveLabel,
+      note: weekendRecord ? `${weekendRecord.rank}・実施済み` : "週末のステージ",
+      entries: [],
+    };
+    days[6] = {
+      name: dayNames[6],
+      type: state.usedActionSlots >= state.weeklyActionSlots && state.weekendLiveResolved
+        ? "upcoming"
+        : "quiet",
+      icon: "☾",
+      title: "週の振り返り",
+      note: state.usedActionSlots >= state.weeklyActionSlots && state.weekendLiveResolved
+        ? "結果を確認"
+        : "活動を続ける",
+      entries: [],
+    };
+
+    return `<section class="week-calendar" aria-labelledby="week-calendar-title">
+      <div class="week-calendar-heading">
+        <h2 id="week-calendar-title">今週の予定</h2>
+        <span>${state.weeklyActionSlots - state.usedActionSlots} / ${state.weeklyActionSlots} 行動枠</span>
+      </div>
+      <div class="calendar-ribbons">
+        ${state.pendingPromise?.status === "pending" && state.pendingPromise.dueWeek === state.currentWeek
+        ? `<span class="calendar-ribbon promise-ribbon">♡ 今週の約束：${escapeHtml(storyData.characterLabels[state.pendingPromise.characterId])}</span>`
+        : ""}
+        ${state.seasonChallenge?.goalId
+        ? `<span class="calendar-ribbon">課題：${escapeHtml(game.getSeasonStatus(state).goal.label)}・${game.getSeasonStatus(state).complete ? "達成" : "進行中"}</span>`
+        : ""}
+      </div>
+      <ol class="calendar-days">
+        ${days.map((day) => `<li class="calendar-day is-${day.type}">
+          <span class="calendar-day-name">${day.name}</span>
+          ${day.entries.length
+            ? `<div class="calendar-day-items">${day.entries.map((entry) => `<div class="calendar-day-item is-${entry.type}">
+              <span class="calendar-day-icon" aria-hidden="true">${entry.icon}</span>
+              <strong>${escapeHtml(entry.title)}</strong>
+              <span class="calendar-day-note">${escapeHtml(entry.note)}</span>
+            </div>`).join("")}</div>`
+            : `<span class="calendar-day-icon" aria-hidden="true">${day.icon}</span>
+            <strong>${escapeHtml(day.title)}</strong>
+            <span class="calendar-day-note">${escapeHtml(day.note)}</span>`}
+        </li>`).join("")}
+      </ol>
+      <p class="calendar-help">平日の行動枠は火曜・木曜に表示しています。</p>
+    </section>`;
   }
 
   function renderHome() {
@@ -321,6 +624,14 @@
             ? "自分たちと共演グループ1組が出演します。"
             : "自分たちを含む4組が出演します。";
     const seasonStatus = game.getSeasonStatus(state);
+    const season = getSeasonTheme(state.currentWeek);
+    const milestoneWeek = Math.min(
+      state.campaignWeeks,
+      Math.ceil(state.currentWeek / game.SEASON_WEEKS) * game.SEASON_WEEKS,
+    );
+    const milestoneCountdown = milestoneWeek === state.currentWeek
+      ? "今週"
+      : `あと${milestoneWeek - state.currentWeek}週`;
     const seasonSummary = seasonStatus?.goal
       ? `${seasonStatus.goal.label}：${seasonStatus.complete ? "達成" : "進行中"}（${seasonStatus.requirements.map((item) => `${item.label} ${Math.min(item.count, item.target)}/${item.target}${seasonRequirementUnit(item.key)}`).join("・")}）`
       : "シーズン課題：未選択（選択してください）";
@@ -336,60 +647,54 @@
           : { fulfilled: "履行済み", notified: "連絡済み", missed: "期限切れ" }[state.pendingPromise.status]}`
         : null,
     ].filter(Boolean);
-    const detailsOpen = compactHomeMedia?.matches ? "" : " open";
     return `
       <section class="page home-page">
         ${pageHeader(screenTitles.home, "title")}
           <div class="home-main">
           <div class="home-overview">
           ${renderNotice()}
-          ${alerts.length ? `<details class="home-alert-details"${detailsOpen}>
+          ${alerts.length ? `<details class="home-alert-details">
             <summary>${escapeHtml(alerts.join("・"))} <span>詳細</span></summary>
             ${renderConditionNotice()}
             ${renderPracticeBonus()}
             ${renderPromise()}
           </details>` : ""}
-          ${seasonStatus ? `<details class="home-challenge"${detailsOpen}>
+          ${seasonStatus ? `<details class="home-challenge">
             <summary>${escapeHtml(seasonSummary)} <span>詳細</span></summary>
             ${renderSeasonChallenge(seasonStatus)}
           </details>` : ""}
         <div class="week-banner">
           <div>
             <p class="eyebrow">WEEK ${String(state.currentWeek).padStart(2, "0")} / ${state.campaignWeeks}</p>
-            <h2>1stワンマンライブへ向けて</h2>
+            <p class="season-label"><span aria-hidden="true">${season.symbol}</span> ${season.name}<small>${season.period}</small></p>
+            <p class="milestone-countdown">節目ライブまで <strong>${milestoneCountdown}</strong></p>
           </div>
           <span class="week-badge">仕事：${jobLabel}</span>
         </div>
-        <div class="stat-grid" aria-label="現在の状態">
+        <div class="stat-grid home-quick-stats" aria-label="今週の状態">
           <article class="stat-card">
             <span>コンディション</span>
             <strong>${state.condition}<small> / 100</small></strong>
-          </article>
-          <article class="stat-card">
-            <span>グループ連携</span>
-            <strong>${state.groupSynergy}<small> / 100</small></strong>
-          </article>
-          <article class="stat-card">
-            <span>歌唱力</span>
-            <strong>${state.vocalSkill}<small> / 100</small></strong>
-          </article>
-          <article class="stat-card">
-            <span>ダンス力</span>
-            <strong>${state.danceSkill}<small> / 100</small></strong>
           </article>
           <article class="stat-card">
             <span>所持金</span>
             <strong>${state.funds.toLocaleString("ja-JP")}<small> 円</small></strong>
           </article>
           <article class="stat-card">
-            <span>グループの知名度</span>
-            <strong>${game.getRecognition(state.liveHistory)}</strong>
-          </article>
-          <article class="stat-card">
-            <span>平日の行動</span>
+            <span>今週の行動枠</span>
             <strong>${actionsRemaining}<small> / ${state.weeklyActionSlots} 枠</small></strong>
           </article>
         </div>
+        <details class="home-performance">
+          <summary>グループの状態</summary>
+          <div class="stat-grid" aria-label="グループの状態">
+            <article class="stat-card"><span>グループ連携</span><strong>${state.groupSynergy}<small> / 100</small></strong></article>
+            <article class="stat-card"><span>歌唱力</span><strong>${state.vocalSkill}<small> / 100</small></strong></article>
+            <article class="stat-card"><span>ダンス力</span><strong>${state.danceSkill}<small> / 100</small></strong></article>
+            <article class="stat-card"><span>グループの知名度</span><strong>${game.getRecognition(state.liveHistory)}</strong></article>
+          </div>
+        </details>
+        ${renderWeekCalendar(weekdayLivePending)}
         </div>
         <div class="home-actions">
         ${renderPaidLeave()}
@@ -409,7 +714,9 @@
           ${button("notebook", "関係ノート")}
           ${button("saves", "セーブ／ロード")}
         </nav>
-        <p class="small-note home-help">行動枠を使い切ると週の結果を確認して次週へ進めます。</p>
+        <p class="small-note home-help">${seasonGoalPending && !state.currentEventId
+        ? "先にシーズン課題を選んでください。課題を選ぶと行動できるようになります。"
+        : "行動枠を使い切ると週の結果を確認して次週へ進めます。"}</p>
         </div>
         </div>
       </section>`;
@@ -426,27 +733,49 @@
         type: "work",
         title: "仕事",
         description: state.jobType === game.JOB_TYPES.PART_TIME
-          ? "アルバイトをして3,000円を得る"
+          ? `アルバイトをして3,000円を得る（コンディション${showRelationshipDebugDetails() ? "-5" : "低下"}）`
           : "会社員は固定給のため選択できません",
         disabled: !canAct || weekdayLivePending || state.illnessActive || state.jobType !== game.JOB_TYPES.PART_TIME,
+        disabledReason: !canAct
+          ? "今週の行動枠を使い切りました。"
+          : weekdayLivePending
+            ? "先に平日ライブの参加方法を選んでください。"
+            : state.illnessActive
+              ? "療養中は行動できません。"
+              : "会社員は固定給のため選択できません",
       },
       {
         type: "practice",
         title: "練習",
         description: "グループ連携か、歌唱・ダンスの個人スキルを伸ばす",
         disabled: !canAct || weekdayLivePending || state.illnessActive,
+        disabledReason: !canAct
+          ? "今週の行動枠を使い切りました。"
+          : weekdayLivePending
+            ? "先に平日ライブの参加方法を選んでください。"
+            : "療養中は行動できません。",
       },
       {
         type: "rest",
         title: "休息",
         description: "休息の方法を選ぶ",
         disabled: !canAct || weekdayLivePending || state.illnessActive,
+        disabledReason: !canAct
+          ? "今週の行動枠を使い切りました。"
+          : weekdayLivePending
+            ? "先に平日ライブの参加方法を選んでください。"
+            : "療養中は行動できません。",
       },
       {
         type: "spendTime",
         title: "メンバーとの時間",
         description: "相手と過ごし方を選ぶ",
         disabled: !canAct || weekdayLivePending || state.illnessActive,
+        disabledReason: !canAct
+          ? "今週の行動枠を使い切りました。"
+          : weekdayLivePending
+            ? "先に平日ライブの参加方法を選んでください。"
+            : "療養中は行動できません。",
       },
       {
         type: "consult",
@@ -455,10 +784,17 @@
           ? "発生中の悩みについて相談する"
           : "現在、相談できる悩みはありません",
         disabled: !canAct || weekdayLivePending || state.illnessActive || state.activeConcerns.length === 0,
+        disabledReason: !canAct
+          ? "今週の行動枠を使い切りました。"
+          : weekdayLivePending
+            ? "先に平日ライブの参加方法を選んでください。"
+            : state.illnessActive
+              ? "療養中は行動できません。"
+              : "現在、相談できる悩みはありません",
       },
     ];
     const memberOptions = storyData.members.map((member) => `
-      <option value="${member.id}">${escapeHtml(member.label)}（${escapeHtml(member.nickname)}）</option>`).join("");
+      <option value="${member.id}">${escapeHtml(member.label)}</option>`).join("");
     const selectedAction = actions.find((action) => !action.disabled)?.type ?? actions[0].type;
     return `
       <section class="page schedule-page">
@@ -490,11 +826,9 @@
               <div class="action-copy">
                 <strong>${action.title}</strong>
                 <p>${action.description}</p>
-                ${action.disabled ? `<p class="schedule-disabled-reason">${!canAct ? "今週の行動枠を使い切りました。"
-            : weekdayLivePending ? "先に平日ライブの参加方法を選んでください。"
-              : state.illnessActive ? "療養中は行動できません。"
-                : action.type === "work" ? "会社員は固定給のため選択できません。"
-                  : "現在、相談できる悩みはありません。"}</p>` : ""}
+                ${action.disabled && action.disabledReason !== action.description
+            ? `<p class="schedule-disabled-reason">${action.disabledReason}</p>`
+            : ""}
                 ${action.type === "practice" && state.practiceBonusWeek === state.currentWeek ? renderPracticeBonus() : ""}
                 ${action.type === "spendTime" ? `
                   <label class="member-select">
@@ -505,17 +839,20 @@
                   <fieldset class="action-variants">
                     <legend>${action.title}の方法</legend>
                     ${Object.entries(game.ACTION_VARIANTS[action.type]).map(([id, variant]) => {
-                    const shortfall = Math.max(0, variant.cost - state.funds);
-                    const price = variant.cost === 0 ? "無料" : `${variant.cost.toLocaleString("ja-JP")}円`;
-                    const balance = shortfall > 0
-                      ? `あと${shortfall.toLocaleString("ja-JP")}円必要`
-                      : `残金 ${(state.funds - variant.cost).toLocaleString("ja-JP")}円`;
-                    return `<label class="action-variant">
+              const shortfall = Math.max(0, variant.cost - state.funds);
+              const price = variant.cost === 0 ? "無料" : `${variant.cost.toLocaleString("ja-JP")}円`;
+              const balance = shortfall > 0
+                ? `あと${shortfall.toLocaleString("ja-JP")}円必要`
+                : showRelationshipDebugDetails()
+                  ? `残金 ${(state.funds - variant.cost).toLocaleString("ja-JP")}円`
+                  : "";
+              const relationshipEffect = showRelationshipDebugDetails() ? `・${variant.description}` : "";
+              return `<label class="action-variant">
                         <input type="radio" name="variant-${action.type}" value="${id}"
                           ${id === "standard" ? "checked" : ""}${action.disabled || shortfall > 0 ? " disabled" : ""}>
-                        <span><strong>${variant.label}</strong>・${price}・${variant.description}<br><small>${balance}</small></span>
+                        <span><strong>${variant.label}</strong>・${price}${relationshipEffect}${balance ? `<br><small>${balance}</small>` : ""}</span>
                       </label>`;
-                  }).join("")}
+            }).join("")}
                   </fieldset>` : ""}
               </div>
               <button class="button button-secondary" type="button" data-action="perform-action"
@@ -531,18 +868,26 @@
     const lineup = game.getLiveLineup(state.currentWeek, liveType, state.campaignWeeks)
       .map((groupId) => groupId === "our_group"
         ? storyData.groupName
-        : storyData.guestGroups[groupId].label);
+        : storyData.guestGroups[groupId].name);
     const liveDetails = game.getLiveDetails(state.currentWeek, liveType, state.campaignWeeks);
     const actionName = liveType === "weekday" ? "resolve-weekday-live" : "resolve-weekend-live";
-    const seasonStatus = liveType === "hosted" || liveType === "oneMan" ? game.getSeasonStatus(state) : null;
+    const milestone = liveType === "hosted" || liveType === "oneMan";
+    const seasonStatus = milestone ? game.getSeasonStatus(state) : null;
     const challengeTarget = game.getChallengeTarget(state.currentWeek);
+    const focusEffect = (focus) => {
+      const bonus = game.getLivePerformanceFocusBonus(state, focus);
+      if (!showRelationshipDebugDetails()) return bonus > 0 ? "評価が上昇" : bonus < 0 ? "評価が低下" : "評価補正なし";
+      return bonus > 0 ? `評価変動の目安 +${bonus}` : bonus < 0 ? `評価変動の目安 ${bonus}` : "評価補正なし";
+    };
+    const finishOptions = Array.from({ length: state.finishStock + 1 }, (_, count) =>
+      `<option value="${count}">${count === 0 ? "使わない" : `${count}個使う`}</option>`).join("");
     return `
       <section class="live-panel" aria-labelledby="${liveType}-live-heading">
         <div class="live-info">
         <p class="eyebrow">${usesActionSlot ? "WEEKDAY SPECIAL" : "LIVE EVENT"}</p>
         <h2 id="${liveType}-live-heading">${title}</h2>
         <p class="live-location">${escapeHtml(liveDetails.dateLabel)}・${escapeHtml(liveDetails.venue)}</p>
-        ${seasonStatus ? `<p>シーズン課題：${seasonStatus.complete ? `達成（ライブ評価+${game.SEASON_BONUS}）` : "未達成（追加効果なし）"}</p>` : ""}
+        ${seasonStatus ? `<p>シーズン課題：${seasonStatus.complete ? `達成（ライブ評価${showRelationshipDebugDetails() ? `+${game.SEASON_BONUS}` : "が上昇"}）` : "未達成（追加効果なし）"}</p>` : ""}
         <p>${state.illnessActive
         ? "療養中のため、あなたは出演できません。グループは予定どおりライブを行います。"
         : usesActionSlot
@@ -554,7 +899,7 @@
         </ul>
         </div>
         <div class="live-controls">
-        ${liveType === "hosted" || liveType === "oneMan" ? `
+        ${milestone ? `
           <fieldset class="action-variants">
             <legend>ライブの方針（欠席時もグループに適用）</legend>
             <label class="action-variant">
@@ -563,24 +908,43 @@
             </label>
             <label class="action-variant">
               <input type="radio" name="live-strategy" value="challenge">
-              <span><strong>挑戦的な演出</strong>：ライブ評価${challengeTarget}点以上で成功し、獲得知名度+4。未達なら${liveType === "oneMan"
-        ? "連携-3（知名度の減少なし）。"
-        : "連携-3、獲得知名度-1（いずれも最低0）。"}</span>
+              <span><strong>挑戦的な演出</strong>：ライブ評価${challengeTarget}点以上で成功し、獲得知名度${showRelationshipDebugDetails() ? "+4" : "が増加"}。未達なら${liveType === "oneMan"
+          ? `連携${showRelationshipDebugDetails() ? "-3" : "が低下"}（知名度の減少なし）。`
+          : `連携${showRelationshipDebugDetails() ? "-3、獲得知名度-1" : "と獲得知名度が低下"}（いずれも最低0）。`}</span>
             </label>
             ${liveType === "oneMan" ? '<p class="small-note">観客数は公演前の知名度で決まります。</p>' : ""}
           </fieldset>` : ""}
+        ${milestone ? `
+          <fieldset class="action-variants">
+            <legend>演出の軸（欠席時もグループに適用）</legend>
+            ${[
+          ["balanced", "バランス重視", "複数の持ち味を生かす", true],
+          ["vocal", "歌を聴かせる", "歌唱力を前面に出す", false],
+          ["dance", "ダンスで魅せる", "ダンス力を前面に出す", false],
+          ["unity", "一体感を重視", "グループ連携を前面に出す", false],
+        ].map(([focus, label, description, checked]) => `
+              <label class="action-variant">
+                <input type="radio" name="live-performance-focus" value="${focus}"${checked ? " checked" : ""}>
+                <span><strong>${label}</strong>：${description}（現在の相性 ${focusEffect(focus)}）</span>
+              </label>`).join("")}
+          </fieldset>` : ""}
+        ${milestone ? `
+          <label class="member-select">仕上げ（所持 ${state.finishStock}/${game.MAX_FINISH_STOCK}）
+            <select name="finish-use">${finishOptions}</select>
+          </label>
+          <p class="small-note">${showRelationshipDebugDetails() ? "仕上げ1個につき評価+1点。" : "仕上げを使うと評価が上昇します。"}評価は最大100点で、上限を超える分は消費されません。</p>` : ""}
         <div class="live-choices">
-            <button class="button button-primary" type="button" data-action="${actionName}" data-choice="attend"${state.illnessActive ? " disabled" : ""}>ライブに参加する${liveType === "weekend" ? `<span class="live-choice-effect">${state.illnessActive ? "療養中は参加できません" : "体調-10・収入500〜2,000円"}</span>` : ""}</button>
-            <button class="button button-secondary" type="button" data-action="${actionName}" data-choice="work"${state.illnessActive ? " disabled" : ""}>仕事をする${liveType === "weekend" ? `<span class="live-choice-effect">${state.illnessActive ? "療養中は仕事できません" : state.jobType === game.JOB_TYPES.PART_TIME ? "収入3,000円・ライブ収入なし" : "追加収入・ライブ収入なし"}</span>` : ""}</button>
-            <button class="button button-secondary" type="button" data-action="${actionName}" data-choice="rest">${state.illnessActive ? "療養のため休む" : "休息する"}${liveType === "weekend" ? '<span class="live-choice-effect">体調+15・ライブ収入なし</span>' : ""}</button>
+            <button class="button button-primary" type="button" data-action="${actionName}" data-choice="attend"${state.illnessActive ? " disabled" : ""}>ライブに参加する${liveType === "weekend" ? `<span class="live-choice-effect">${state.illnessActive ? "療養中は参加できません" : `体調${showRelationshipDebugDetails() ? "-10" : "低下"}・収入500〜2,000円`}</span>` : ""}</button>
+            <button class="button button-secondary" type="button" data-action="${actionName}" data-choice="work"${state.illnessActive ? " disabled" : ""}>仕事をする${liveType === "weekend" ? `<span class="live-choice-effect">${state.illnessActive ? "療養中は仕事できません" : state.jobType === game.JOB_TYPES.PART_TIME ? `収入3,000円・コンディション${showRelationshipDebugDetails() ? "-5" : "低下"}・ライブ収入なし` : "追加収入・ライブ収入なし"}</span>` : ""}</button>
+            <button class="button button-secondary" type="button" data-action="${actionName}" data-choice="rest">${state.illnessActive ? "療養のため休む" : "休息する"}${liveType === "weekend" ? `<span class="live-choice-effect">体調${showRelationshipDebugDetails() ? "+15" : "回復"}・ライブ収入なし</span>` : ""}</button>
         </div>
         <p class="small-note">${state.illnessActive
         ? "今週の行動枠は休養として処理済みです。ライブ収入はありません。"
         : `${state.jobType === game.JOB_TYPES.PART_TIME
-          ? "ライブを休んで仕事をすると3,000円を得ます。"
+          ? `ライブを休んで仕事をすると3,000円を得て、コンディションが${showRelationshipDebugDetails() ? "5" : ""}下がります。`
           : "ライブを休んで仕事を選んでも追加収入はありません。"}
             ${liveType === "oneMan" ? "参加するとライブ収入2,000円を得ます。" : "参加すると評価に応じてライブ収入500〜2,000円を得ます。"}
-            欠席時のライブ収入はありません。参加するとコンディション-10、休息すると+15です.`}</p>
+            欠席時のライブ収入はありません。${showRelationshipDebugDetails() ? "参加するとコンディション-10、休息すると+15です。" : "参加するとコンディションが下がり、休息すると回復します。"}`}</p>
         </div>
       </section>`;
   }
@@ -606,30 +970,60 @@
   }
 
   function getLiveOutcomeParts(record) {
+    const finishResult = `${record.finishUsed
+      ? `<p>仕上げを${record.finishUsed}個使用：ライブ評価${showRelationshipDebugDetails() ? ` +${record.finishUsed}点` : "が上昇"}</p>`
+      : ""}${record.finishExpired
+        ? `<p>未使用の仕上げ${record.finishExpired}個はワンマン後に失効しました。</p>`
+        : ""}`;
+    const seasonOutcome = state.lastSeasonOutcome?.season === Math.ceil(record.week / game.SEASON_WEEKS)
+      ? state.lastSeasonOutcome
+      : null;
+    const seasonGoalLabel = getSeasonGoalLabel(seasonOutcome);
     const seasonResult = record.seasonBonus
-      ? `<p>シーズン課題達成：ライブ評価 +${record.seasonBonus}（最大100点）</p>`
+      ? `<div class="season-outcome-feedback is-achieved" role="status">
+          <p><strong>シーズン課題達成</strong>：${seasonGoalLabel ? `「${escapeHtml(seasonGoalLabel)}」` : "課題名の記録なし"}</p>
+          <p>目標に向けた積み重ねが、このライブの評価に${showRelationshipDebugDetails() ? `+${record.seasonBonus}点（最大100点）` : ""}反映されました。</p>
+        </div>`
       : (["hosted", "oneMan"].includes(record.liveType)
         && state.lastSeasonOutcome?.season === Math.ceil(record.week / game.SEASON_WEEKS)
         && !state.lastSeasonOutcome.achieved)
-        ? "<p>シーズン課題：未達成（追加効果なし）</p>" : "";
+        ? `<div class="season-outcome-feedback">
+            <p><strong>シーズン課題未達成</strong>：${seasonGoalLabel ? `「${escapeHtml(seasonGoalLabel)}」` : "課題名の記録なし"}</p>
+            <p>今回は評価への追加効果はありません。課題未達成による追加ペナルティはありません。</p>
+          </div>` : "";
     const bondResult = record.bond
-      ? `<p>${escapeHtml(storyData.characterLabels[record.bond.memberId])}との連携 +${record.bond.bonus}（評価は最大100点）</p>
+      ? `<p>${escapeHtml(storyData.characterLabels[record.bond.memberId])}との連携${showRelationshipDebugDetails() ? ` +${record.bond.bonus}` : "で評価が上昇"}（評価は最大100点）</p>
         <p>${escapeHtml(bondPerformances[record.bond.memberId])}</p>`
       : "";
     const challengeOutcome = game.getChallengeOutcome(record);
+    const performanceFocusResult = record.performanceFocus
+      ? `<p>演出の軸：${livePerformanceFocusLabels[record.performanceFocus]}${showRelationshipDebugDetails() ? `（ライブ評価${record.performanceFocusBonus > 0
+        ? ` +${record.performanceFocusBonus}`
+        : ` ${record.performanceFocusBonus}`}）` : ""}</p>`
+      : "";
     const strategyResult = challengeOutcome
       ? `<p>方針：挑戦的な演出・${challengeOutcome.succeeded
-        ? `成功（評価${challengeOutcome.target}点以上・獲得知名度+4）`
+        ? `成功（評価${challengeOutcome.target}点以上・獲得知名度${showRelationshipDebugDetails() ? "+4" : "が増加"}）`
         : record.liveType === "oneMan"
-          ? `未達（評価${challengeOutcome.target}点未満・連携-3、知名度減少なし）`
-          : `未達（評価${challengeOutcome.target}点未満・連携-3、獲得知名度-1、最低0）`}</p>`
+          ? `未達（評価${challengeOutcome.target}点未満・連携${showRelationshipDebugDetails() ? "-3" : "が低下"}、知名度減少なし）`
+          : `未達（評価${challengeOutcome.target}点未満・連携${showRelationshipDebugDetails() ? "-3、獲得知名度-1" : "と獲得知名度が低下"}、最低0）`}</p>`
       : record.strategy === "steady" ? "<p>方針：安定重視</p>" : "";
-    const details = `${seasonResult}${bondResult}${strategyResult}<p>知名度 +${game.getLiveRecognitionGain(record)}</p>`;
+    const recognitionGain = game.getLiveRecognitionGain(record);
+    const details = `${finishResult}${seasonResult}${bondResult}${performanceFocusResult}${strategyResult}<p>知名度${showRelationshipDebugDetails() ? ` +${recognitionGain}` : recognitionGain > 0 ? "を獲得" : "の増加なし"}</p>`;
+    const performanceFocusFeedback = record.performanceFocus
+      ? `<p>${record.performanceFocus === "balanced"
+        ? "複数の持ち味を生かす演出で、ステージを組み立てました。"
+        : record.performanceFocusBonus > 0
+          ? `${livePerformanceFocusLabels[record.performanceFocus]}演出が、グループの強みと噛み合いました。`
+          : record.performanceFocusBonus < 0
+            ? `${livePerformanceFocusLabels[record.performanceFocus]}演出を選びましたが、今回は他の持ち味がより光りました。`
+            : `${livePerformanceFocusLabels[record.performanceFocus]}演出を選びました。今回は評価への補正はありませんでした。`}</p>`
+      : "";
     if (record.liveType === "oneMan") {
       const audience = game.getOneManAudience(state.liveHistory);
       return {
         details,
-        story: `<p>観客数：${audience.count.toLocaleString("ja-JP")}人</p>
+        story: `${performanceFocusFeedback}<p>観客数：${audience.count.toLocaleString("ja-JP")}人</p>
           <p>${escapeHtml(audience.atmosphere)}</p>`,
       };
     }
@@ -639,8 +1033,8 @@
     const conversation = storyData.guestLiveConversations[record.rank];
     return {
       details,
-      story: `<p>${record.attended ? "ライブ後の交流" : "後日、メンバーから聞いたライブ後の交流"}</p>
-        <p><strong>${escapeHtml(guest.label)}のメンバー：</strong>「${escapeHtml(conversation.guest)}」</p>
+      story: `${performanceFocusFeedback}<p>${record.attended ? "ライブ後の交流" : "後日、メンバーから聞いたライブ後の交流"}</p>
+        <p><strong>${escapeHtml(guest.name)}のメンバー：</strong>「${escapeHtml(conversation.guest)}」</p>
         <p><strong>${escapeHtml(storyData.groupName)}のメンバー：</strong>「${escapeHtml(conversation.group)}」</p>`,
     };
   }
@@ -678,7 +1072,7 @@
   function renderWeekSummary() {
     const actionList = state.weekActions.length > 0
       ? state.weekActions.map((action) => `
-        <li><span>${escapeHtml(action.summary)}</span></li>`).join("")
+        <li><span>${escapeHtml(formatActionSummary(action.summary))}</span></li>`).join("")
       : "<li>記録された行動はありません。</li>";
     const liveRecords = state.liveHistory.filter((record) => record.week === state.currentWeek);
     const liveSummary = liveRecords.length > 0
@@ -750,7 +1144,7 @@
       return `<li><strong>第${week}週・${escapeHtml(liveLabel)}</strong><br>${escapeHtml(liveResult)}${challengeResult ? `<br>${escapeHtml(challengeResult)}` : ""}</li>`;
     }).join("");
     const relationshipList = game.CHARACTER_IDS.map((id) =>
-      `<li><strong>${escapeHtml(storyData.characterLabels[id])}</strong>：親密度 ${state.affection[id]}・信頼 ${state.trust[id]}${summary.selectedRoute === id ? "・選択中の恋愛ルート" : ""}</li>`).join("");
+      `<li class="relationship-summary-item"><strong>${escapeHtml(storyData.characterLabels[id])}</strong>${renderRelationshipMeter(state.affection[id], state.trust[id])}${summary.selectedRoute === id ? "<span>選択中の恋愛ルート</span>" : ""}</li>`).join("");
     const relationshipText = summary.selectedRoute && ["ending_romance", "ending_romance_low_live"].includes(state.endingId)
       ? `${storyData.characterLabels[summary.selectedRoute]}とは、ライブの結果だけでは揺らがない関係を育みました。`
       : state.endingId === "ending_friend"
@@ -761,7 +1155,7 @@
     const memories = summary.memories.length
       ? `<ul class="summary-list">${summary.memories.map((memory) => `<li>第${memory.week}週・${escapeHtml(storyData.characterLabels[memory.memberId])}「${escapeHtml(memory.title)}」${memory.choiceText ? `<br>選択：${escapeHtml(memory.choiceText)}` : ""}</li>`).join("")}</ul>`
       : "<p>個別イベントの記録はありません。</p>";
-    const growth = (value) => `${value}（開始時 ${summary.skills.initial}、${value >= summary.skills.initial ? "+" : ""}${value - summary.skills.initial}）`;
+    const growth = (value) => `${value}（開始時 ${summary.skills.initial}${showRelationshipDebugDetails() ? `、${value >= summary.skills.initial ? "+" : ""}${value - summary.skills.initial}` : ""}）`;
     const growthText = summary.skills.vocal > summary.skills.initial && summary.skills.dance > summary.skills.initial
       ? "歌唱とダンスの両方を磨いてきました。"
       : summary.skills.vocal > summary.skills.initial ? "歌唱を磨いてきました。"
@@ -790,6 +1184,7 @@
           <ol class="summary-list">${milestoneList}</ol>
           <h3>メンバーとの関係</h3>
           <p>${escapeHtml(relationshipText)}</p>
+          ${renderRelationshipLegend()}
           <p>信頼が最も高いメンバー：${escapeHtml(storyData.characterLabels[summary.bestMemberId])}（同値の場合は表示順）</p>
           <ul class="summary-list">${relationshipList}</ul>
           <h3>メンバーとの思い出</h3>
@@ -833,7 +1228,7 @@
           ? `<ol class="backlog-list">
                 ${[...state.backlog].reverse().map((entry) => `
                   <li class="backlog-entry">
-                    <h2>第${entry.week}週・${escapeHtml(entry.title)}</h2>
+                    <h2>${escapeHtml(formatStoryTitle(entry.week, entry.title))}</h2>
                     ${entry.lines.map((line) => `
                       <p><strong>${escapeHtml(speakerName(line.speaker))}</strong> ${escapeHtml(line.text)}</p>`).join("")}
                     ${entry.choiceText ? `<p class="backlog-choice">選択：${escapeHtml(entry.choiceText)}</p>` : ""}
@@ -845,6 +1240,9 @@
 
     const storyEvent = game.getStoryEvent(state.currentEventId);
     const line = storyEvent.lines[state.eventLineIndex];
+    const seasonReflection = storyEvent.seasonReflection && state.eventLineIndex === 0
+      ? renderSeasonReflection()
+      : "";
     const isLastLine = state.eventLineIndex === storyEvent.lines.length - 1;
     const choicePanel = pendingChoiceId
       ? `<div class="story-confirmation" role="group" aria-label="選択の確認">
@@ -856,7 +1254,7 @@
         ? `<div class="story-choices" role="group" aria-label="選択肢">
             ${game.getStoryChoices(state).map((choice) => `
               <button class="button button-secondary" type="button" data-action="choose-story-option"
-                data-choice="${escapeHtml(choice.id)}">${escapeHtml(choice.text)}${choice.effects?.nextWeekPracticeBonus ? `（次週の最初の練習効果+${game.PRACTICE_BONUS}）` : ""}${choice.effects?.createPromise && state.jobType === game.JOB_TYPES.OFFICE && game.hasWeekdayLive(state.currentWeek + 1, state.campaignWeeks) ? `（来週は平日ライブがあるため、約束には有給が必要です。残り${state.paidLeaveRemaining}日）` : ""}</button>`).join("")}
+                data-choice="${escapeHtml(choice.id)}">${escapeHtml(choice.text)}${choice.effects?.nextWeekPracticeBonus ? `（次週の最初の練習効果${showRelationshipDebugDetails() ? `+${game.PRACTICE_BONUS}` : "が上昇"}）` : ""}${choice.effects?.createPromise && state.jobType === game.JOB_TYPES.OFFICE && game.hasWeekdayLive(state.currentWeek + 1, state.campaignWeeks) ? `（来週は平日ライブがあるため、約束には有給が必要です。残り${state.paidLeaveRemaining}日）` : ""}</button>`).join("")}
           </div>`
         : isLastLine
           ? button("complete-story-event", "続きを読む", "button button-primary")
@@ -873,11 +1271,12 @@
             ${button("dismiss-notice", "次へ", "button button-primary")}
           </div>` : ""}
           <div class="story-dialogue">
-            <p class="eyebrow">第${state.currentWeek}週・${escapeHtml(storyEvent.title)}</p>
+            <p class="eyebrow">${escapeHtml(formatStoryTitle(state.currentWeek, storyEvent.title))}</p>
+            ${seasonReflection}
             <p class="story-speaker">${escapeHtml(speakerName(line.speaker))}</p>
             <p class="story-text">${escapeHtml(line.text)}</p>
             ${isLastLine && storyEvent.conditions?.routeRetryReady && state.selectedRoute === null
-        ? `<p class="small-note">恋愛の返事の目安：親密度${game.ROMANCE_AFFECTION_MIN}以上・信頼${game.ROMANCE_TRUST_MIN}以上。現在：親密度${state.affection[storyEvent.characterId]}・信頼${state.trust[storyEvent.characterId]}。条件に足りなくても気持ちは伝えられます。</p>`
+        ? renderRomanceDebugHint(storyEvent.characterId)
         : ""}
             ${choicePanel}
           </div>
@@ -885,11 +1284,67 @@
       </section>`;
   }
 
+  function renderSeasonReflection() {
+    const previousSeason = Math.ceil(state.currentWeek / game.SEASON_WEEKS) - 1;
+    const outcome = state.lastSeasonOutcome?.season === previousSeason
+      ? state.lastSeasonOutcome
+      : null;
+    const goalLabel = getSeasonGoalLabel(outcome);
+    const result = outcome
+      ? `前シーズンの課題${goalLabel ? `「${escapeHtml(goalLabel)}」` : "（課題名の記録なし）"}は${outcome.achieved ? "達成しました" : "達成できませんでした"}。`
+      : "前シーズンの課題結果は記録されていません。";
+    const continuation = outcome?.achieved
+      ? "みんなで積み重ねた準備を、次の目標につなげていきましょう。"
+      : "ここまで取り組んだ経験を、次の目標につなげていきましょう。";
+    return `<aside class="season-reflection" aria-label="前シーズンの課題結果">
+      <strong>前シーズンの成果</strong>
+      <p>${result}${continuation}</p>
+    </aside>`;
+  }
+
   function speakerName(speaker) {
     if (speaker === "manager") return storyData.managerName;
     if (speaker === "player") return "あなた";
     if (speaker === "narrator") return "語り";
     return storyData.characterLabels[speaker] ?? "語り";
+  }
+
+  function getMemberNotebookDetails(member) {
+    const memberEvents = state.backlog.filter((entry) =>
+      storyData.events.find((event) => event.id === entry.eventId)?.characterId === member.id);
+    const recentEvent = memberEvents.at(-1);
+    const memoryCount = memberEvents.filter((entry) => {
+      const event = storyData.events.find((candidate) => candidate.id === entry.eventId);
+      return event?.trigger === "action" && ["individual", "route", "concern"].includes(event.type);
+    }).length;
+    const nextMilestone = Math.min(100, (Math.floor(member.affection / 20) + 1) * 20);
+    const milestoneProgress = member.affection >= 100 ? 100 : (member.affection % 20) * 5;
+    const promise = state.pendingPromise?.characterId === member.id
+      ? state.pendingPromise
+      : null;
+    const pastPromiseStatus = state.flags.filter((flag) =>
+      flag === `promise_fulfilled_${member.id}` || flag === `promise_missed_${member.id}`).at(-1);
+    const promiseText = promise
+      ? promise.status === "pending"
+        ? `第${promise.dueWeek}週に約束`
+        : promise.status === "notified"
+          ? `第${promise.dueWeek}週の約束・連絡済み`
+          : promise.status === "fulfilled"
+            ? "最近の約束を守りました"
+            : "最近の約束に行けませんでした"
+      : pastPromiseStatus === `promise_fulfilled_${member.id}`
+        ? "最近の約束を守りました"
+        : pastPromiseStatus === `promise_missed_${member.id}`
+          ? "最近の約束に行けませんでした"
+          : "約束はこれから";
+
+    return {
+      recentText: recentEvent ? `第${recentEvent.week}週・${recentEvent.title}` : "まだ新しい出来事はありません",
+      memoryCount,
+      nextMilestone,
+      milestoneProgress,
+      promiseText,
+    };
   }
 
   function renderNotebook() {
@@ -903,33 +1358,58 @@
     );
     const coPerformedGuestGroups = Object.entries(storyData.guestGroups)
       .filter(([id]) => coPerformedGuestGroupIds.has(id));
-    return `
+    const markup = `
       <section class="page">
         ${pageHeader(screenTitles.notebook)}
         ${renderNotice()}
         <p class="lead">正規メンバーとの関係。交流の結果がここに反映されます。</p>
+        ${renderRelationshipLegend()}
         <div class="member-list">
-          ${members.map((member) => `
-            <article class="member-card">
-              <div class="member-avatar avatar-${member.color}" aria-hidden="true">${escapeHtml(member.nickname.slice(0, 1))}</div>
-              <div class="member-info">
-                <h2>${escapeHtml(member.label)}</h2>
-                <p class="member-role">${escapeHtml(member.role)}</p>
-                <p>${escapeHtml(member.profile)}</p>
-                <div class="member-stats">
-                  <span>親密度 <strong>${member.affection}</strong></span>
-                  <span>信頼 <strong>${member.trust}</strong></span>
-                  <span>関係 <strong>${state.selectedRoute === member.id
+          ${members.map((member) => {
+      const detail = MEMBER_CARD_DETAILS[member.id];
+      const notebookDetails = getMemberNotebookDetails(member);
+      const routeLabel = state.selectedRoute === member.id
         ? "恋愛ルート"
         : state.flags.includes(`friendship_path_${member.id}`)
           ? "友情ルート"
-          : "交流中"}</strong></span>
+          : "交流中";
+      return `
+            <article class="member-card member-card-${detail.theme}">
+              <div class="member-avatar avatar-${member.color}" aria-hidden="true">${escapeHtml(member.nickname.slice(0, 1))}<span class="member-emblem">${detail.emblem}</span></div>
+              <div class="member-info">
+                <div class="member-name-row">
+                  <h2>${escapeHtml(member.label)}</h2>
+                  <span class="member-route">${routeLabel}</span>
                 </div>
+                <div class="member-tags">${detail.tags.map((tag) => `<span>${tag}</span>`).join("")}</div>
+                <p class="member-role">${escapeHtml(member.role)}</p>
+                <p>${escapeHtml(member.profile)}</p>
+                <div class="member-stats">
+                  <span>親密度</span>
+                  ${renderRelationshipMeter(member.affection, member.trust, member.id)}
+                </div>
+                ${!showRelationshipDebugDetails() ? "" : `
+                <div class="member-milestone">
+                  <span>${member.affection >= 100
+            ? "親密度の節目をすべて達成"
+            : `次のハートまであと${notebookDetails.nextMilestone - member.affection}`}</span>
+                  <span class="member-milestone-track" role="progressbar" aria-label="次の親密度の節目までの進み具合" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${notebookDetails.milestoneProgress}">
+                    <i style="width:${notebookDetails.milestoneProgress}%"></i>
+                    <em>次の親密度まで</em>
+                  </span>
+                </div>
+                `}
+                <dl class="member-card-details">
+                  <div><dt>最近の出来事</dt><dd>${escapeHtml(notebookDetails.recentText)}</dd></div>
+                  <div><dt>約束</dt><dd>${escapeHtml(notebookDetails.promiseText)}</dd></div>
+                  <div><dt>思い出</dt><dd>${notebookDetails.memoryCount}件</dd></div>
+                </dl>
                 ${state.selectedRoute === null && !state.flags.includes(`route_decided_${member.id}`)
-        ? `<p class="small-note">恋愛の返事の目安：親密度${game.ROMANCE_AFFECTION_MIN}以上・信頼${game.ROMANCE_TRUST_MIN}以上</p>`
-        : ""}
+          ? renderRomanceDebugHint(member.id)
+          : ""}
               </div>
-            </article>`).join("")}
+            </article>`;
+    }).join("")}
         </div>
         ${state.activeConcerns.length
         ? `<p class="placeholder-banner">相談中：${state.activeConcerns.map((concernId) => {
@@ -937,33 +1417,34 @@
           return escapeHtml(member ? `${member.label}の悩み` : concernId);
         }).join("、")}</p>`
         : ""}
-        <section class="history-section">
-          <h2>読了したストーリー</h2>
+        <details class="history-section notebook-disclosure">
+          <summary><h2>読了したストーリー</h2></summary>
           ${state.readEventIds.length
         ? `<ol class="history-list">
                 ${[...state.readEventIds].reverse().map((eventId) => `
                   <li><span>${escapeHtml(game.getStoryEvent(eventId).title)}</span><strong>既読</strong></li>`).join("")}
               </ol>`
         : '<p class="placeholder-banner">読了したイベントはありません。</p>'}
-        </section>
+        </details>
         <section class="history-section group-profile">
-          <h2>${escapeHtml(storyData.groupName)}について</h2>
-          <p>正規メンバー3人にサポートメンバーのあなたが加わった、4人組の女性アイドルグループ。</p>
-          <p>運営スタッフ：${escapeHtml(storyData.managerName)}（恋愛ルート対象外）</p>
-          <h3>これまでに出演した共演グループ</h3>
+          <details class="notebook-disclosure">
+            <summary><h3>これまでに出演した共演グループ</h3></summary>
           ${coPerformedGuestGroups.length
         ? `<div class="guest-profile-list">
             ${coPerformedGuestGroups.map(([, group]) => `
               <article>
-                <strong>${escapeHtml(group.label)}</strong>
+                <strong>${escapeHtml(group.name)}</strong>
                 <span>${escapeHtml(group.genre)}</span>
                 <p>${escapeHtml(group.profile)}</p>
               </article>`).join("")}
           </div>`
         : '<p class="placeholder-banner">共演したグループはまだありません。</p>'}
+          </details>
         </section>
         ${renderLiveHistory()}
       </section>`;
+    relationshipSparkleIds.clear();
+    return markup;
   }
 
   function renderLiveHistory() {
@@ -972,8 +1453,8 @@
     }
 
     return `
-      <section class="history-section">
-        <h2>ライブ履歴</h2>
+      <details class="history-section notebook-disclosure">
+        <summary><h2>ライブ履歴</h2></summary>
         <ol class="history-list">
           ${[...state.liveHistory].reverse().slice(0, 5).map((record) => `
             <li>
@@ -988,7 +1469,7 @@
               <span>${record.attended ? "参加" : record.attendanceChoice === "work" ? "仕事" : "休息"}</span>
             </li>`).join("")}
         </ol>
-      </section>`;
+      </details>`;
   }
 
   function renderSaveSlot(slot, label, auto = false) {
@@ -1037,6 +1518,8 @@
 
   const renderers = {
     title: renderTitle,
+    intro0: renderIntro0,
+    intro1: renderIntro1,
     prologue: renderPrologue,
     job: renderJobSelect,
     home: renderHome,
@@ -1051,6 +1534,12 @@
   };
 
   function render() {
+    const displayWeek = state?.currentWeek
+      ?? (screen === "title" ? inspectSave("auto").data?.state.currentWeek : null)
+      ?? 1;
+    if (root.document.body) {
+      root.document.body.dataset.season = getSeasonTheme(displayWeek).key;
+    }
     app.innerHTML = renderers[screen]();
     const heading = app.querySelector("h1");
     if (heading) {
@@ -1098,8 +1587,10 @@
       switch (target.dataset.action) {
         case "new-game":
           pendingJob = game.JOB_TYPES.PART_TIME;
-          goTo("prologue");
+          goTo("intro0");
           break;
+        case "intro0":
+        case "intro1":
         case "prologue":
         case "job":
           goTo(target.dataset.action);
@@ -1121,18 +1612,18 @@
           goTo(state ? "home" : "title");
           break;
         case "choose-season-goal":
-          state = game.chooseSeasonGoal(state, target.dataset.goal);
-          persistAutosave("シーズン課題を選びました。");
+          setGameState(game.chooseSeasonGoal(state, target.dataset.goal));
+          persistAutosave();
           render();
           break;
         case "notify-promise":
-          state = game.notifyPromise(state);
+          setGameState(game.notifyPromise(state));
           persistAutosave("会えないことを事前に連絡しました。");
           render();
           break;
         case "use-paid-leave":
-          state = game.usePaidLeave(state);
-          persistAutosave("有給を1日使い、今週の行動枠が1枠増えました。");
+          setGameState(game.usePaidLeave(state));
+          persistAutosave(`有給を1日使い、今週の行動枠が${showRelationshipDebugDetails() ? "1枠" : ""}増えました。`);
           goTo(state.seasonChallenge?.goalId === null ? "home" : "schedule");
           break;
         case "schedule":
@@ -1164,26 +1655,28 @@
           if (game.ACTION_VARIANTS[type] && !variant) {
             throw new Error("行動の方法を選択してください。");
           }
-          state = game.performAction(state, type, { characterId, variant });
-          const completedAction = state.weekActions[state.weekActions.length - 1];
-          state = game.triggerStoryEvent(state, "action", type, { characterId, variant });
-          persistAutosave(completedAction.summary);
+          const actionState = game.performAction(state, type, { characterId, variant });
+          const completedAction = actionState.weekActions[actionState.weekActions.length - 1];
+          setGameState(game.triggerStoryEvent(actionState, "action", type, { characterId, variant }));
+          persistAutosave(formatActionSummary(completedAction.summary));
           goTo(state.currentEventId
             ? "story"
             : state.usedActionSlots >= state.weeklyActionSlots ? "weekendLive" : "schedule");
           break;
         }
         case "resolve-weekday-live":
-          state = game.resolveWeekdayLive(state, target.dataset.choice);
-          state = game.triggerStoryEvent(state, "live", "weekday");
+          setGameState(game.resolveWeekdayLive(state, target.dataset.choice));
+          setGameState(game.triggerStoryEvent(state, "live", "weekday"));
           persistAutosave();
           goTo("liveResult");
           break;
         case "resolve-weekend-live": {
           const strategy = app.querySelector('input[name="live-strategy"]:checked')?.value;
-          state = game.resolveWeekendLive(state, target.dataset.choice, strategy);
+          const finishUse = Number(app.querySelector('select[name="finish-use"]')?.value ?? 0);
+          const performanceFocus = app.querySelector('input[name="live-performance-focus"]:checked')?.value;
+          setGameState(game.resolveWeekendLive(state, target.dataset.choice, strategy, finishUse, performanceFocus));
           const record = state.liveHistory[state.liveHistory.length - 1];
-          state = game.triggerStoryEvent(state, "live", record.liveType);
+          setGameState(game.triggerStoryEvent(state, "live", record.liveType));
           persistAutosave();
           goTo("liveResult");
           break;
@@ -1202,18 +1695,18 @@
           goTo("campaignComplete");
           break;
         case "advance-week":
-          state = game.advanceWeek(state);
-          state = game.triggerStoryEvent(state, "weekStart");
-          persistAutosave(`第${state.currentWeek}週を開始しました。`);
+          setGameState(game.advanceWeek(state));
+          setGameState(game.triggerStoryEvent(state, "weekStart"));
+          persistAutosave();
           goTo(state.currentEventId ? "story" : "home");
           break;
         case "finish-campaign":
-          state = game.beginEnding(state);
+          setGameState(game.beginEnding(state));
           persistAutosave();
           goTo("story");
           break;
         case "next-story-line":
-          state = game.advanceStoryLine(state);
+          setGameState(game.advanceStoryLine(state));
           persistAutosave();
           render();
           break;
@@ -1224,7 +1717,7 @@
             pendingChoiceId = choice.id;
             render();
           } else {
-            state = game.chooseStoryOption(state, target.dataset.choice);
+            setGameState(game.chooseStoryOption(state, target.dataset.choice));
             persistAutosave();
             goTo(state.currentEventId ? "story" : "home");
           }
@@ -1237,7 +1730,7 @@
           } catch (error) {
             warning = `選択前の保存に失敗しました: ${errorMessage(error)} 今回の選択前には復元できません。保存枠に以前のデータが残っている場合があります。`;
           }
-          state = game.chooseStoryOption(state, pendingChoiceId);
+          setGameState(game.chooseStoryOption(state, pendingChoiceId));
           pendingChoiceId = null;
           persistAutosave(warning);
           goTo(state.currentEventId ? "story" : "home");
@@ -1248,9 +1741,9 @@
           render();
           break;
         case "complete-story-event":
-          state = game.completeStoryEvent(state);
+          setGameState(game.completeStoryEvent(state));
           persistAutosave();
-          goTo(state.campaignFinished ? "campaignComplete" : "home");
+          goTo(state.currentEventId ? "story" : state.campaignFinished ? "campaignComplete" : "home");
           break;
         case "story":
         case "notebook":
@@ -1298,12 +1791,6 @@
       }
     }
   }, true);
-
-  compactHomeMedia?.addEventListener("change", (event) => {
-    for (const details of app.querySelectorAll(".home-alert-details, .home-challenge, .status-alerts")) {
-      details.open = !event.matches;
-    }
-  });
 
   render();
 })(globalThis);

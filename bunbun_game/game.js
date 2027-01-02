@@ -7,13 +7,34 @@
     || !Array.isArray(STORY_EVENT_DATA.weekdayLiveWeeks)) {
     throw new Error("ストーリーイベントデータを読み込めません。");
   }
-  const STORY_EVENTS = STORY_EVENT_DATA.events;
-  const STORY_EVENT_BY_ID = new Map(STORY_EVENTS.map((event) => [event.id, event]));
   const CHARACTER_IDS = Object.freeze(["member_a", "member_b", "member_c"]);
+  const CAFE_PRELUDES = CHARACTER_IDS.flatMap((characterId) => {
+    const label = STORY_EVENT_DATA.characterLabels?.[characterId];
+    if (typeof label !== "string" || !label) {
+      throw new Error(`カフェのイベントに必要なメンバー情報がありません: ${characterId}`);
+    }
+    return [false, true].map((transition) => ({
+      id: `${characterId}_cafe_prelude${transition ? "_transition" : ""}`,
+      type: "individual",
+      cafePrelude: true,
+      characterId,
+      backgroundId: "cafe",
+      title: `${label}とカフェで`,
+      lines: [
+        { speaker: "narrator", text: `${label}とカフェで飲み物を片手に、ゆっくり話した。` },
+        ...(transition ? [{ speaker: "narrator", text: "──別の場面。" }] : []),
+      ],
+      choices: [],
+    }));
+  });
+  // Older event data may already contain the preludes; use the model's copy for compatibility.
+  const STORY_EVENTS = [...STORY_EVENT_DATA.events.filter((event) => !event.cafePrelude), ...CAFE_PRELUDES];
+  const STORY_EVENT_BY_ID = new Map(STORY_EVENTS.map((event) => [event.id, event]));
   const JOB_TYPES = Object.freeze({
     PART_TIME: "partTime",
     OFFICE: "office",
   });
+  const WORK_CONDITION_COST = 5;
   const ACTION_TYPES = Object.freeze([
     "work",
     "practice",
@@ -48,7 +69,8 @@
     "ending",
   ]);
   const SAVE_VERSION = 1;
-  const GAME_SCHEMA_VERSION = 16;
+  const GAME_SCHEMA_VERSION = 18;
+  const MAX_FINISH_STOCK = 3;
   const MAX_WEEKS = 52;
   const SEASON_WEEKS = 13;
   const LEGACY_WEEKS = 12;
@@ -62,6 +84,7 @@
   const WEEKDAY_LIVE_WEEKS = STORY_EVENT_DATA.weekdayLiveWeeks;
   const HOSTED_LIVE_WEEKS = Object.freeze([13, 26, 39]);
   const LIVE_STRATEGIES = Object.freeze(["steady", "challenge"]);
+  const LIVE_PERFORMANCE_FOCI = Object.freeze(["balanced", "vocal", "dance", "unity"]);
   const CHALLENGE_TARGET = 70;
   const MILESTONE_CHALLENGE_TARGETS = Object.freeze({ 13: 70, 26: 71, 39: 72, 52: 73 });
   const SEASON_BONUS = 2;
@@ -105,7 +128,7 @@
   })));
   const SAVE_SLOTS = Object.freeze(["auto", "choice", "1", "2", "3"]);
   const LIVE_CHOICES = Object.freeze(["attend", "work", "rest"]);
-  const GUEST_LINEUPS = Object.freeze([
+  const LEGACY_GUEST_LINEUPS = Object.freeze([
     ["guest_a", "guest_b", "guest_c"],
     ["guest_a", "guest_b", "guest_d"],
     ["guest_a", "guest_c", "guest_d"],
@@ -130,13 +153,19 @@
     ["guest_a", "guest_b", "guest_c"],
     ["guest_a", "guest_c", "guest_d"],
   ]);
+  const GUEST_IDS = Object.keys(STORY_EVENT_DATA.guestGroups);
+  const ROTATING_GUEST_LINEUPS = Object.freeze(Array.from(
+    { length: Math.ceil(GUEST_IDS.length / 3) },
+    (_, lineupIndex) => Object.freeze(Array.from(
+      { length: 3 },
+      (_, guestIndex) => GUEST_IDS[(lineupIndex * 3 + guestIndex) % GUEST_IDS.length],
+    )),
+  ));
   const GUEST_LABELS = Object.freeze({
-    guest_a: "共演グループA",
-    guest_b: "共演グループB",
-    guest_c: "共演グループC",
-    guest_d: "共演グループD",
-    guest_e: "共演グループE",
-    guest_f: "共演グループF",
+    ...Object.fromEntries(GUEST_IDS.map((id, index) => [
+      id,
+      `共演グループ${String.fromCharCode(65 + index)}`,
+    ])),
     our_group: "自グループ",
   });
 
@@ -160,6 +189,7 @@
    *   weekActions: CompletedAction[],
    *   practicedThisWeek: boolean,
    *   practiceBonusWeek: number | null,
+   *   finishStock: number,
    *   weekdayLiveResolved: boolean,
    *   weekendLiveResolved: boolean,
    *   affection: Record<string, number>,
@@ -175,6 +205,9 @@
    *   routeRetryWeek: Record<string, number>,
    *   flags: string[],
    *   readEventIds: string[],
+   *   currentEventId: string | null,
+   *   pendingStoryEventId: string | null,
+   *   eventLineIndex: number,
    *   liveHistory: object[],
    *   settings: { textSpeed: string, autoAdvance: boolean }
    * }} GameState
@@ -238,7 +271,10 @@
       throw new RangeError("主催ライブの週が正しくありません。");
     }
 
-    return ["our_group", ...GUEST_LINEUPS[(week - 1) % GUEST_LINEUPS.length].slice(0, liveType === "hosted" ? 1 : 3)];
+    const guestLineup = week <= LEGACY_GUEST_LINEUPS.length
+      ? LEGACY_GUEST_LINEUPS[week - 1]
+      : ROTATING_GUEST_LINEUPS[(week - LEGACY_GUEST_LINEUPS.length - 1) % ROTATING_GUEST_LINEUPS.length];
+    return ["our_group", ...guestLineup.slice(0, liveType === "hosted" ? 1 : 3)];
   }
 
   function createSeasonChallenge(season) {
@@ -356,6 +392,7 @@
       weekActions: [],
       practicedThisWeek: false,
       practiceBonusWeek: null,
+      finishStock: 0,
       weekdayLiveResolved: !hasWeekdayLive(1, campaignWeeks),
       weekendLiveResolved: false,
       illnessActive: false,
@@ -373,6 +410,7 @@
       flags: [],
       readEventIds: [],
       currentEventId: null,
+      pendingStoryEventId: null,
       eventLineIndex: 0,
       eventShownThisWeek: false,
       backlog: [],
@@ -425,15 +463,23 @@
     };
   }
 
-  function applyWorkAction() {
+  function applyWorkAction(state) {
     return {
-      patch: {},
-      summary: "アルバイトをして3,000円を得た",
+      patch: {
+        condition: clampStat(state.condition - WORK_CONDITION_COST),
+      },
+      summary: `アルバイトをして3,000円を得た（コンディション-${WORK_CONDITION_COST}）`,
     };
   }
 
   function applyPracticeAction(state, variant) {
     const bonus = state.practiceBonusWeek === state.currentWeek ? PRACTICE_BONUS : 0;
+    const targetStat = variant.groupSynergy !== undefined ? "groupSynergy"
+      : variant.vocalSkill !== undefined ? "vocalSkill"
+        : variant.danceSkill !== undefined ? "danceSkill" : null;
+    const finishGained = targetStat !== null
+      && state[targetStat] === 100
+      && state.finishStock < MAX_FINISH_STOCK;
     return {
       patch: {
         groupSynergy: variant.groupSynergy === undefined
@@ -446,10 +492,11 @@
           ? state.danceSkill
           : clampStat(state.danceSkill + variant.danceSkill + bonus),
         condition: clampStat(state.condition + variant.condition),
+        finishStock: state.finishStock + (finishGained ? 1 : 0),
         practicedThisWeek: true,
         practiceBonusWeek: bonus ? null : state.practiceBonusWeek,
       },
-      summary: `${variant.label}${variant.cost ? `（${variant.cost.toLocaleString("ja-JP")}円）` : ""}を行った${bonus ? `（練習ボーナス+${bonus}）` : ""}`,
+      summary: `${variant.label}${variant.cost ? `（${variant.cost.toLocaleString("ja-JP")}円）` : ""}を行った${bonus ? `（練習ボーナス+${bonus}）` : ""}${finishGained ? "（仕上げ+1）" : ""}`,
     };
   }
 
@@ -630,6 +677,10 @@
     if (options.characterId != null && !CHARACTER_IDS.includes(options.characterId)) {
       throw new TypeError("イベントの対象メンバーが正しくありません。");
     }
+    if (trigger === "action" && triggerContext === "spendTime"
+      && options.variant === "cafe" && !CHARACTER_IDS.includes(options.characterId)) {
+      throw new TypeError("一緒に過ごすメンバーを選択してください。");
+    }
 
     const event = STORY_EVENTS
       .filter((candidate) => candidate.type !== "ending")
@@ -648,6 +699,21 @@
       .filter((candidate) => matchesEventConditions(state, candidate))
       .sort((left, right) => (right.priority ?? 0) - (left.priority ?? 0))[0];
 
+    if (trigger === "action" && triggerContext === "spendTime" && options.variant === "cafe"
+      && event?.id !== `${options.characterId}_cafe`) {
+      const transition = event
+        && STORY_EVENT_DATA.resolveStoryBackground(event, event.lines[0]) !== "cafe";
+      const preludeId = `${options.characterId}_cafe_prelude${transition ? "_transition" : ""}`;
+      getStoryEvent(preludeId);
+      return {
+        ...state,
+        currentEventId: preludeId,
+        pendingStoryEventId: event?.id ?? null,
+        eventLineIndex: 0,
+        eventShownThisWeek: true,
+      };
+    }
+
     return event
       ? { ...state, currentEventId: event.id, eventLineIndex: 0, eventShownThisWeek: true }
       : state;
@@ -659,6 +725,10 @@
     if (conditions.previousSeasonAchieved !== undefined
       && (state.lastSeasonOutcome?.season !== Math.ceil(state.currentWeek / SEASON_WEEKS) - 1
         || state.lastSeasonOutcome.achieved !== conditions.previousSeasonAchieved)) {
+      return false;
+    }
+    if (conditions.previousSeasonLiveCategory !== undefined
+      && getPreviousSeasonLiveCategory(state) !== conditions.previousSeasonLiveCategory) {
       return false;
     }
     if (conditions.conditionMax !== undefined && state.condition > conditions.conditionMax) {
@@ -713,6 +783,17 @@
       }
     }
     return true;
+  }
+
+  function getPreviousSeasonLiveCategory(state) {
+    const previousSeason = Math.ceil(state.currentWeek / SEASON_WEEKS) - 1;
+    if (previousSeason < 1) return null;
+
+    const milestoneWeek = previousSeason * SEASON_WEEKS;
+    const record = state.liveHistory.findLast((item) => item.week === milestoneWeek && item.liveType === "hosted");
+    if (!record) return null;
+    if (record.rating < 70) return "needs_improvement";
+    return record.attended ? "attended_success" : "group_success";
   }
 
   function advanceStoryLine(state) {
@@ -869,6 +950,14 @@
     if (getStoryChoices(state).length > 0) {
       throw new RangeError("選択肢を選んでからイベントを完了してください。");
     }
+    if (event.cafePrelude) {
+      return {
+        ...state,
+        currentEventId: state.pendingStoryEventId,
+        pendingStoryEventId: null,
+        eventLineIndex: 0,
+      };
+    }
     const nextState = addEventToBacklog(state, event);
     const isEnding = event.type === "ending";
     return {
@@ -960,24 +1049,45 @@
     };
   }
 
-  function calculateLiveResult(state, attended) {
+  function getLivePerformanceFocusBonus(state, focus) {
+    if (focus === undefined || focus === "balanced") return 0;
+    if (!LIVE_PERFORMANCE_FOCI.includes(focus)) {
+      throw new TypeError("ライブの演出の軸が正しくありません。");
+    }
+
+    const stats = {
+      vocal: state.vocalSkill,
+      dance: state.danceSkill,
+      unity: state.groupSynergy,
+    };
+    const otherStats = Object.entries(stats)
+      .filter(([key]) => key !== focus)
+      .map(([, value]) => value);
+    return Math.round((stats[focus] - (otherStats[0] + otherStats[1]) / 2) * 0.1);
+  }
+
+  function calculateLiveResult(state, attended, performanceFocus) {
     const averagePersonalSkill = (state.vocalSkill + state.danceSkill) / 2;
     const bestMember = CHARACTER_IDS.reduce((best, id) => state.trust[id] > state.trust[best] ? id : best);
     const bestTrust = state.trust[bestMember];
     const bondBonus = attended ? (bestTrust >= 60 ? 4 : bestTrust >= 40 ? 2 : 0) : 0;
     const bond = bondBonus > 0 ? { memberId: bestMember, bonus: bondBonus } : null;
-    const rating = Math.min(100, Math.max(0, Math.round(
+    const baseRating = Math.min(100, Math.max(0, Math.round(
       state.groupSynergy * 0.4
       + averagePersonalSkill * 0.2
       + state.condition * 0.2
       + (state.practicedThisWeek ? 100 : 0) * 0.1
       + (attended ? 100 : 40) * 0.1,
     ) + bondBonus));
+    const requestedFocusBonus = getLivePerformanceFocusBonus(state, performanceFocus);
+    const rating = Math.min(100, Math.max(0, baseRating + requestedFocusBonus));
+    const performanceFocusBonus = rating - baseRating;
 
     return {
       rating,
       rank: getLiveRank(rating),
       bond,
+      ...(performanceFocus === undefined ? {} : { performanceFocus, performanceFocusBonus }),
     };
   }
 
@@ -1036,7 +1146,7 @@
     };
   }
 
-  function applyLiveChoice(state, liveType, choice, strategy) {
+  function applyLiveChoice(state, liveType, choice, strategy, requestedFinishUse = 0, performanceFocus) {
     if (!LIVE_CHOICES.includes(choice)) {
       throw new TypeError("ライブへの参加方法を選択してください。");
     }
@@ -1049,21 +1159,39 @@
       ? clampStat(state.condition + 15)
       : choice === "attend"
         ? clampStat(state.condition - 10)
-        : state.condition;
+        : choice === "work" && state.jobType === JOB_TYPES.PART_TIME
+          ? clampStat(state.condition - WORK_CONDITION_COST)
+          : state.condition;
     const funds = choice === "work" && state.jobType === JOB_TYPES.PART_TIME
       ? state.funds + 3000
       : state.funds;
-    const baseResult = calculateLiveResult({ ...state, condition, funds }, attended);
+    const baseResult = calculateLiveResult({ ...state, condition, funds }, attended, performanceFocus);
     const milestone = liveType === "hosted" || liveType === "oneMan";
     const seasonBonus = milestone && getSeasonStatus(state)?.complete ? SEASON_BONUS : 0;
-    const rating = Math.min(100, baseResult.rating + seasonBonus);
+    if (!Number.isSafeInteger(requestedFinishUse)
+      || requestedFinishUse < 0
+      || requestedFinishUse > state.finishStock
+      || (!milestone && requestedFinishUse !== 0)) {
+      throw new RangeError("使用する仕上げの数が正しくありません。");
+    }
+    const finishUsed = milestone
+      ? Math.min(requestedFinishUse, Math.max(0, 100 - baseResult.rating - seasonBonus))
+      : 0;
+    const rating = Math.min(100, baseResult.rating + seasonBonus + finishUsed);
     const result = { ...baseResult, rating, rank: getLiveRank(rating) };
     const liveIncome = getLiveIncome(liveType, attended, result.rating);
     const challengeTarget = getChallengeTarget(state.currentWeek);
     const groupSynergy = strategy === "challenge" && result.rating < challengeTarget
       ? clampStat(state.groupSynergy - 3)
       : state.groupSynergy;
-    const evaluatedState = { ...state, condition, groupSynergy, funds: funds + liveIncome };
+    const finishExpired = liveType === "oneMan" ? state.finishStock - finishUsed : 0;
+    const evaluatedState = {
+      ...state,
+      condition,
+      groupSynergy,
+      funds: funds + liveIncome,
+      finishStock: state.finishStock - finishUsed - finishExpired,
+    };
     const lineup = getLiveLineup(state.currentWeek, liveType, state.campaignWeeks);
     const record = {
       week: state.currentWeek,
@@ -1075,7 +1203,12 @@
       liveIncome,
       lineup: [...lineup],
       ...(result.bond ? { bond: result.bond } : {}),
+      ...(result.performanceFocus === undefined
+        ? {}
+        : { performanceFocus: result.performanceFocus, performanceFocusBonus: result.performanceFocusBonus }),
       ...(seasonBonus ? { seasonBonus } : {}),
+      ...(finishUsed ? { finishUsed } : {}),
+      ...(finishExpired ? { finishExpired } : {}),
       ...(strategy === undefined ? {} : { strategy }),
       ...(strategy === "challenge" ? { challengeTarget } : {}),
     };
@@ -1109,7 +1242,7 @@
     return record.attended ? recordSeasonActivity(nextState, "attend") : nextState;
   }
 
-  function resolveWeekendLive(state, choice, strategy) {
+  function resolveWeekendLive(state, choice, strategy, finishUse = 0, performanceFocus) {
     assertValidGameState(state);
     requireSeasonGoal(state);
     if (state.currentEventId) {
@@ -1129,11 +1262,19 @@
     if (liveType === "weekend" && strategy !== undefined) {
       throw new TypeError("通常ライブでは方針を選択できません。");
     }
+    if (liveType === "weekend" && performanceFocus !== undefined) {
+      throw new TypeError("通常ライブでは演出の軸を選択できません。");
+    }
     const selectedStrategy = liveType === "weekend" ? undefined : (strategy ?? "steady");
     if (selectedStrategy !== undefined && !LIVE_STRATEGIES.includes(selectedStrategy)) {
       throw new TypeError("ライブの方針が正しくありません。");
     }
-    const { evaluatedState, record } = applyLiveChoice(state, liveType, choice, selectedStrategy);
+    if (performanceFocus !== undefined && !LIVE_PERFORMANCE_FOCI.includes(performanceFocus)) {
+      throw new TypeError("ライブの演出の軸が正しくありません。");
+    }
+    const { evaluatedState, record } = applyLiveChoice(
+      state, liveType, choice, selectedStrategy, finishUse, performanceFocus,
+    );
     const milestone = liveType === "hosted" || liveType === "oneMan";
     const seasonStatus = milestone ? getSeasonStatus(state) : null;
     const seasonOutcome = seasonStatus ? {
@@ -1282,12 +1423,17 @@
       return {
         ...migrated,
         schemaVersion: GAME_SCHEMA_VERSION,
+        finishStock: 0,
+        pendingStoryEventId: null,
         seasonChallenge: migrated.seasonChallenge === null ? null : {
           ...migrated.seasonChallenge,
           rulesVersion: 1,
           progress: { ...migrated.seasonChallenge?.progress, restOnlyWeeks: 0, attendOnlyWeeks: 0 },
         },
       };
+    }
+    if ([16, 17].includes(state.schemaVersion) && state.campaignWeeks === MAX_WEEKS) {
+      return { ...state, schemaVersion: GAME_SCHEMA_VERSION, finishStock: 0, pendingStoryEventId: null };
     }
     return state;
   }
@@ -1349,6 +1495,9 @@
         || state.practiceBonusWeek > state.campaignWeeks
         || (state.practiceBonusWeek !== state.currentWeek && state.practiceBonusWeek !== state.currentWeek + 1))) {
       throw new TypeError("練習ボーナスのデータが正しくありません。");
+    }
+    if (!Number.isSafeInteger(state.finishStock) || state.finishStock < 0 || state.finishStock > MAX_FINISH_STOCK) {
+      throw new TypeError("仕上げの所持数が正しくありません。");
     }
     if (!Object.values(JOB_TYPES).includes(state.jobType)) {
       throw new TypeError("仕事の種類のデータが正しくありません。");
@@ -1437,6 +1586,7 @@
       || !Array.isArray(state.readEventIds)
       || !state.readEventIds.every((id) => STORY_EVENT_BY_ID.has(id))
       || (state.currentEventId !== null && !STORY_EVENT_BY_ID.has(state.currentEventId))
+      || (state.pendingStoryEventId !== null && !STORY_EVENT_BY_ID.has(state.pendingStoryEventId))
       || !Number.isInteger(state.eventLineIndex)
       || state.eventLineIndex < 0
       || typeof state.eventShownThisWeek !== "boolean"
@@ -1470,6 +1620,14 @@
       || (state.campaignFinished && (state.currentEventId !== null || !state.endingId))) {
       throw new TypeError("ストーリー進行データが正しくありません。");
     }
+    if (state.pendingStoryEventId !== null) {
+      const current = STORY_EVENT_BY_ID.get(state.currentEventId);
+      const pending = STORY_EVENT_BY_ID.get(state.pendingStoryEventId);
+      if (!current?.cafePrelude || pending.cafePrelude || pending.trigger !== "action"
+        || pending.triggerAction !== "spendTime" || pending.characterId !== current.characterId) {
+        throw new TypeError("次のストーリーイベントのデータが正しくありません。");
+      }
+    }
     return state;
   }
 
@@ -1494,10 +1652,37 @@
       && (record.seasonBonus !== SEASON_BONUS || !["hosted", "oneMan"].includes(record.liveType))) {
       return false;
     }
+    if (record.finishUsed !== undefined
+      && (!Number.isSafeInteger(record.finishUsed)
+        || record.finishUsed < 1
+        || record.finishUsed > MAX_FINISH_STOCK
+        || !["hosted", "oneMan"].includes(record.liveType))) {
+      return false;
+    }
+    if (record.finishExpired !== undefined
+      && (!Number.isSafeInteger(record.finishExpired)
+        || record.finishExpired < 1
+        || record.finishExpired > MAX_FINISH_STOCK
+        || record.liveType !== "oneMan"
+        || record.finishExpired + (record.finishUsed ?? 0) > MAX_FINISH_STOCK)) {
+      return false;
+    }
 
     if ((record.liveType === "hosted" && !LIVE_STRATEGIES.includes(record.strategy))
       || (record.strategy !== undefined
         && (!["hosted", "oneMan"].includes(record.liveType) || !LIVE_STRATEGIES.includes(record.strategy)))) {
+      return false;
+    }
+    if ((record.performanceFocus !== undefined
+        && (!["hosted", "oneMan"].includes(record.liveType)
+          || !LIVE_PERFORMANCE_FOCI.includes(record.performanceFocus)))
+      || (record.performanceFocusBonus !== undefined
+        && (!Number.isInteger(record.performanceFocusBonus)
+          || record.performanceFocusBonus < -10
+          || record.performanceFocusBonus > 10
+          || record.performanceFocus === undefined))
+      || (record.performanceFocus !== undefined && record.performanceFocusBonus === undefined)
+      || (record.performanceFocus === "balanced" && record.performanceFocusBonus !== 0)) {
       return false;
     }
     if (record.challengeTarget !== undefined
@@ -1527,8 +1712,11 @@
     } catch {
       return false;
     }
-    return record.lineup.length === expectedLineup.length
-      && record.lineup.every((id, index) => id === expectedLineup[index]);
+    const legacyLineup = ["our_group", ...LEGACY_GUEST_LINEUPS[(record.week - 1) % LEGACY_GUEST_LINEUPS.length]
+      .slice(0, record.liveType === "hosted" ? 1 : 3)];
+    return [expectedLineup, legacyLineup].some((lineup) =>
+      record.lineup.length === lineup.length
+      && record.lineup.every((id, index) => id === lineup[index]));
   }
 
   function isValidStat(value) {
@@ -1597,7 +1785,9 @@
     CHARACTER_IDS,
     EVENT_TYPES,
     GAME_SCHEMA_VERSION,
+    MAX_FINISH_STOCK,
     JOB_TYPES,
+    WORK_CONDITION_COST,
     LIVE_CHOICES,
     MAX_WEEKS,
     LEGACY_WEEKS,
@@ -1608,6 +1798,7 @@
     ROMANCE_AFFECTION_MIN,
     ROMANCE_TRUST_MIN,
     HOSTED_LIVE_WEEKS,
+    LIVE_PERFORMANCE_FOCI,
     CHALLENGE_TARGET,
     WEEKDAY_LIVE_WEEKS,
     advanceWeek,
@@ -1615,6 +1806,7 @@
     assertValidGameState,
     beginEnding,
     calculateLiveResult,
+    getLivePerformanceFocusBonus,
     clampStat,
     getLiveIncome,
     chooseStoryOption,

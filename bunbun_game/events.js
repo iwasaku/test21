@@ -75,14 +75,14 @@
   const members = [
     {
       id: "member_a",
-      label: "藤崎 莉子",
-      nickname: "りこ",
+      label: "ムラタ・ヒナギク",
+      nickname: "ムラタ",
       trait: "自信家",
-      role: "リーダー・メインボーカル",
+      role: "リーダー・ボーカル・作詞担当",
       profile: "ショートカットの王子様系。少しナルシストだが、自分だけでなく仲間も輝かせたいと思っている。",
-      color: "rose",
+      color: "green",
       introBackgroundId: "station",
-      introText: "莉子は鏡に映るショートカットを整え、歌詞ノートを片手にこちらを振り向いた。",
+      introText: "帰り道、ムラタは鏡に映るショートカットを整えこちらを振り向いた。",
       introReply: "「今日の私もなかなか素敵でしょ？ あなたの声と重なったら、もっと輝けると思うんだ」",
       concernText: "「ステージでは最高の私でいたい。でも、格好よく見せようとして、みんなに頼れなくなることがあるんだ」",
       concernReply: "「そう感じているんだね。今は答えを急がず、もう少し聞かせて」",
@@ -90,7 +90,7 @@
       concernChoices: [
         {
           id: "listen",
-          text: "答えを出さず、莉子の話を最後まで聞く",
+          text: "答えを出さず、ムラタの話を最後まで聞く",
           response: "「最後まで聞いてくれてありがとう。あなたの前では、格好をつけなくてもいいんだね」",
           effects: { affection: 2, trust: 14 },
         },
@@ -114,10 +114,10 @@
       routeLater: "「急いで決めなくていいよ。あなたの気持ちがまとまるまで待ってる」",
       romanceReply: "「あなたといるときの自分も、ステージに立つ自分も、どちらも大切にしたい」",
       romanceMidyear: {
-        title: "二人の時間の作り方",
         backgroundId: "cafe",
+        title: "二人の時間の作り方",
         lines: [
-          { speaker: "narrator", text: "折り返しのライブを終えた夜、莉子と二人でカフェに立ち寄った。" },
+          { speaker: "narrator", text: "折り返しのライブを終えた夜、ムラタと二人でカフェに立ち寄った。" },
           { speaker: "member_a", text: "「最近、練習の話をしているうちに時間が過ぎちゃうね。恋人として過ごす時間も、ちゃんと作りたいな」" },
           { speaker: "player", text: "「忙しいときも、二人で相談しながら時間を作っていこう」" },
           { speaker: "member_a", text: "「うん。完璧な予定じゃなくても、あなたと決めた時間なら大切にできるよ」" },
@@ -125,10 +125,10 @@
         choiceText: "これからも二人で時間の作り方を考える",
       },
       romanceFuture: {
-        title: "ワンマンの先の約束",
         backgroundId: "studio",
+        title: "ワンマンの先の約束",
         lines: [
-          { speaker: "narrator", text: "1stワンマンに向けた準備の合間、莉子は歌詞ノートの最後のページを開いた。" },
+          { speaker: "narrator", text: "1stワンマンに向けた準備の合間、ムラタは歌詞ノートの最後のページを開いた。" },
           { speaker: "member_a", text: "「この一年、仲間とあなたに支えられてここまで来られた。ワンマンの先に何があるかは、まだ決めきれてないけど」" },
           { speaker: "player", text: "「ライブが終わったら、これからのことを二人で話そう」" },
           { speaker: "member_a", text: "「そうだね。私らしい答えを急いで出すより、あなたと一緒に考えていきたい」" },
@@ -140,22 +140,22 @@
     },
     {
       id: "member_b",
-      label: "白石 紗雪",
-      nickname: "さゆ",
+      label: "フカミ・アスミ",
+      nickname: "アスミ",
       trait: "落ち着いた",
       role: "衣裳デザイン・製作担当",
       profile: "黒髪ロングでモード系の装い。物静かで観察力があり、仲間の小さな変化によく気づく。",
-      color: "lavender",
-      introBackgroundId: "riverside",
-      introText: "紗雪は衣裳のスケッチを広げ、あなたの動きを見ながら袖の形を描き直した。",
+      color: "purple",
+      introBackgroundId: "studio",
+      introText: "アスミは衣裳のスケッチを広げ、あなたの動きを見ながら袖の形を描き直した。",
       introReply: "「少し動きにくそうだったから。気になるところがあったら遠慮なく言ってね」",
       concernText: "「衣裳を考えていると、私の好みをみんなに押しつけていないか不安になることがあるの」",
-      concernReply: "「そこが気になっているんだね。紗雪がどう感じているか、聞かせてほしいな」",
+      concernReply: "「そこが気になっているんだね。アスミがどう感じているか、聞かせてほしいな」",
       promiseFulfilledText: "「衣裳のこと、すぐには言葉にできなくて。待ってくれたから、自分の不安を少し話せたよ。ありがとう」",
       concernChoices: [
         {
           id: "listen",
-          text: "すぐに結論を出さず、紗雪が気づいたことを聞く",
+          text: "すぐに結論を出さず、アスミが気づいたことを聞く",
           response: "「待っていてくれてありがとう。みんなの表情を見て、不安になったことを話せたよ」",
           effects: { affection: 2, trust: 14 },
         },
@@ -179,10 +179,10 @@
       routeLater: "「急がなくて大丈夫。言葉が見つかるまで、ゆっくり考えてね」",
       romanceReply: "「同じ景色を見ながら、これからのことも少しずつ話していきたい」",
       romanceMidyear: {
-        title: "二人の時間の作り方",
         backgroundId: "cafe",
+        title: "二人の時間の作り方",
         lines: [
-          { speaker: "narrator", text: "衣裳の作業を終えた紗雪と、静かなカフェで向かい合った。" },
+          { speaker: "narrator", text: "衣裳の作業を終えたアスミと、静かなカフェで向かい合った。" },
           { speaker: "member_b", text: "「衣裳や練習の相談をしていると、二人きりでも仕事の話ばかりになってしまうね」" },
           { speaker: "player", text: "「仕事のことも、二人のことも、どちらもゆっくり話せる時間を作ろう」" },
           { speaker: "member_b", text: "「ありがとう。あなたといる時間を、活動のためだけじゃなく大切にしたいの」" },
@@ -190,10 +190,10 @@
         choiceText: "二人で過ごす時間も大切にすると伝える",
       },
       romanceFuture: {
-        title: "ワンマンの先の約束",
         backgroundId: "studio",
+        title: "ワンマンの先の約束",
         lines: [
-          { speaker: "narrator", text: "ワンマン用の衣裳を整えながら、紗雪は新しいスケッチをそっと見せた。" },
+          { speaker: "narrator", text: "ワンマン用の衣裳を整えながら、アスミは新しいスケッチをそっと見せた。" },
           { speaker: "member_b", text: "「この一年で、みんなの衣裳も私たちの関係も少しずつ形になったね。来年のことは、まだ白紙だけど」" },
           { speaker: "player", text: "「次のページも、一緒に考えていこう」" },
           { speaker: "member_b", text: "「うん。あなたとなら、まだ決まっていない未来を考えるのも楽しみ」" },
@@ -205,14 +205,14 @@
     },
     {
       id: "member_c",
-      label: "朝倉 ひなた",
-      nickname: "ひなた",
+      label: "モナ・ミダレ",
+      nickname: "ミダレ",
       trait: "明るくお茶目",
-      role: "ムードメーカー・広報担当",
-      profile: "プレイヤーとは高校時代からの友達。明るく、少し色っぽい冗談も言うムードメーカーで、お酒が好き。仲間のことをよく考えている。",
-      color: "gold",
+      role: "ムードメーカー・PV担当",
+      profile: "プレイヤーとは高校時代からの友達。明るく、色っぽい冗談も言うムードメーカーで、お酒が好き。",
+      color: "pink",
       introBackgroundId: "street",
-      introText: "高校時代からの友達のひなたは、ライブ告知用の写真を選びながら、あなたにもお気に入りを尋ねた。",
+      introText: "高校時代からの友達のミダレは、ライブ告知用の写真を選びながら、あなたにもお気に入りを尋ねた。",
       introReply: "「昔から知ってるあなたに選んでもらえると安心するな。この写真、ちょっと色っぽい？ そんなに見つめられたら、私までドキドキしちゃうよ」",
       concernText: "「みんなを明るくしたいのに、私が落ち込んでいたら心配かけちゃうよね」",
       concernReply: "「みんなのことを考えてるんだね。今日は無理に明るくしなくていいよ」",
@@ -232,7 +232,7 @@
         },
         {
           id: "share_attention",
-          text: "今日はひなたが頼る番にしようと伝え、手伝いを申し出る",
+          text: "今日はミダレが頼る番にしようと伝え、手伝いを申し出る",
           response: "「じゃあ、今日は甘えちゃおうかな。告知の準備、一緒にやってくれる？」",
           effects: { affection: 2, trust: 10, groupSynergy: 2 },
         },
@@ -244,21 +244,21 @@
       routeLater: "「もちろん、ゆっくり考えてね。私はいつでも話を聞くよ」",
       romanceReply: "「帰り道が終わらなければいいのにって思うくらい、あなたといる時間が好き」",
       romanceMidyear: {
-        title: "二人の時間の作り方",
         backgroundId: "cafe",
+        title: "二人の時間の作り方",
         lines: [
-          { speaker: "narrator", text: "ライブ告知の作業を終えたひなたと、カフェで一息ついた。" },
+          { speaker: "narrator", text: "ライブ告知の作業を終えたミダレと、カフェで一息ついた。" },
           { speaker: "member_c", text: "「みんなを笑顔にすることばかり考えてたけど、恋人のあなたには私の本音も話したいな」" },
-          { speaker: "player", text: "「二人で過ごすときは、ひなた自身の気持ちも聞かせて」" },
+          { speaker: "player", text: "「二人で過ごすときは、ミダレ自身の気持ちも聞かせて」" },
           { speaker: "member_c", text: "「うん。昔からの私たちも大好きだけど、今の二人で作る時間も楽しみ！」" },
         ],
         choiceText: "これからもお互いの気持ちを話そうと伝える",
       },
       romanceFuture: {
-        title: "ワンマンの先の約束",
         backgroundId: "street",
+        title: "ワンマンの先の約束",
         lines: [
-          { speaker: "narrator", text: "ワンマンの準備を終えた帰り道、ひなたはライブ告知の写真を見返していた。" },
+          { speaker: "narrator", text: "ワンマンの準備を終えた帰り道、ミダレはライブ告知の写真を見返していた。" },
           { speaker: "member_c", text: "「高校の頃から、嬉しいことはあなたに一番に見せてきたよね。来年も、その先も、隣にいてくれたら嬉しいな」" },
           { speaker: "player", text: "「これからも、嬉しいことも不安なことも一緒に話そう」" },
           { speaker: "member_c", text: "「約束ね！ 今の私たちで、次の一年も一緒に楽しもう」" },
@@ -274,9 +274,10 @@
     {
       week: 2,
       member: "member_b",
+      backgroundId: "studio",
       title: "最初のフォーメーション",
       lines: [
-        "新しいフォーメーションの練習中、紗雪はサポートの衣裳の裾が動きにくそうなことに気づいた。",
+        "新しいフォーメーションの練習中、アスミはサポートの衣裳の裾が動きにくそうなことに気づいた。",
         "「衣裳は少し直しておくね。動きは焦らず、一緒に合わせよう」",
       ],
       choices: [
@@ -287,9 +288,10 @@
     {
       week: 4,
       member: "member_a",
+      backgroundId: "studio",
       title: "リーダーのノート",
       lines: [
-        "莉子のノートには、歌割りだけでなくメンバーそれぞれの得意なことが書き込まれていた。",
+        "ムラタのノートには、歌割りだけでなくメンバーそれぞれの得意なことが書き込まれていた。",
         "「最高の私の隣には、最高の仲間がいてほしいからね。……でも、頼るのは少し苦手かも」",
       ],
       choices: [
@@ -300,9 +302,10 @@
     {
       week: 5,
       member: "member_b",
+      backgroundId: "riverside",
       title: "帰り道のプレイリスト",
       lines: [
-        "紗雪が練習後にイヤホンを片方差し出した。手元のスケッチには、次のライブの衣裳が描かれている。",
+        "アスミが練習後にイヤホンを片方差し出した。手元のスケッチには、次のライブの衣裳が描かれている。",
         "「この曲を聴きながら、みんなに似合う衣裳を考えていたの。あなたはどんなところが好き？」",
       ],
       choices: [
@@ -313,14 +316,15 @@
     {
       week: 7,
       member: "member_a",
+      backgroundId: "stage",
       title: "声を重ねる",
       lines: [
-        "平日ライブのリハーサルで、莉子はサポートのコーラスを何度も確かめた。",
+        "平日ライブのリハーサルで、ムラタはサポートのコーラスを何度も確かめた。",
         "「私の歌はもちろん最高だけど、あなたの声が重なるともっと素敵だ。本番も隣で歌ってほしい」",
       ],
       choices: [
         { id: "promise_sing", text: "本番も4人で歌うと約束する", effects: { trust: 5, groupSynergy: 3, addFlags: ["week7_vocal_promise"] } },
-        { id: "listen_to_voice", text: "莉子の歌を聴き、コーラスの入り方を一緒に考える", effects: { trust: 2, groupSynergy: 2 } },
+        { id: "listen_to_voice", text: "ムラタの歌を聴き、コーラスの入り方を一緒に考える", effects: { trust: 2, groupSynergy: 2 } },
         {
           id: "work_on_voice",
           text: "歌唱力を生かしてコーラスを提案する",
@@ -332,9 +336,10 @@
     {
       week: 8,
       member: "member_c",
+      backgroundId: "cafe",
       title: "届いたメッセージ",
       lines: [
-        "ひなたが見せてくれたのは、ライブの感想と「また会いに行きます」という短いメッセージだった。高校時代からの友達であるあなたには、最初に知らせたかったらしい。",
+        "カフェでミダレが見せてくれたのは、ライブの感想と「また会いに行きます」という短いメッセージだった。高校時代からの友達であるあなたには、最初に知らせたかったらしい。",
         "「忙しい仕事のあとに来てくれたんだって。高校の頃から、嬉しいことはまずあなたに話したくなるんだ」",
       ],
       choices: [
@@ -345,9 +350,10 @@
     {
       week: 9,
       member: "member_b",
+      backgroundId: "studio",
       title: "衣裳に込めた気持ち",
       lines: [
-        "紗雪は新しい衣裳に、4人それぞれの個性と、お揃いの飾りを縫い込んだ。",
+        "アスミはスタジオで新しい衣裳を広げ、4人それぞれの個性と、お揃いの飾りを縫い込んだ。",
         "「サポートとして加わったあなたも、もうグループの一人。そう伝わる衣裳にしたかった」",
       ],
       choices: [
@@ -358,9 +364,10 @@
     {
       week: 10,
       member: "member_c",
+      backgroundId: "office",
       title: "ワンマンのセットリスト",
       lines: [
-        "ひなたは1stワンマンライブのセットリスト案を抱え、どの曲で締めくくるか悩んでいた。高校時代から友達のあなたにも意見を聞きたいようだ。",
+        "ミダレは1stワンマンライブのセットリスト案を抱え、どの曲で締めくくるか悩んでいた。高校時代から友達のあなたにも意見を聞きたいようだ。",
         "「最後の曲は、ここまで一緒に過ごしたみんなの顔が浮かぶ曲にしたいな。昔から私を知ってるあなたなら、どんな曲を思い浮かべる？」",
       ],
       choices: [
@@ -371,10 +378,10 @@
     {
       week: 12,
       member: "member_b",
-      title: "開演前の合図",
       backgroundId: "backstage",
+      title: "開演前の合図",
       lines: [
-        "開演直前、紗雪はいつものように4人の手を重ねた。",
+        "開演直前、アスミはいつものように4人の手を重ねた。",
         "「練習した時間も、迷った時間も、全部持っていこう。ステージの上では一人じゃないから」",
       ],
       choices: [
@@ -393,6 +400,7 @@
       trigger: "weekStart",
       week: story.week,
       characterId: story.member,
+      backgroundId: story.backgroundId,
       title: story.title,
       lines: [
         { speaker: story.member, text: story.lines[0] },
@@ -401,6 +409,79 @@
       choices: story.choices,
     });
   }
+
+  const practiceActionScene = {
+    id: "practice_action_scene",
+    type: "common",
+    priority: 1,
+    repeatable: true,
+    trigger: "action",
+    triggerAction: "practice",
+    backgroundId: "studio",
+    title: "練習を終えて",
+    lines: [
+      { speaker: "narrator", text: "汗をぬぐいながら、今日の練習を振り返る。" },
+      { speaker: "player", text: "少しずつでも、ステージに近づいている。" },
+    ],
+    choices: [],
+  };
+
+  events.push(
+    {
+      id: "work_action_scene",
+      type: "common",
+      priority: 1,
+      repeatable: true,
+      trigger: "action",
+      triggerAction: "work",
+      backgroundId: "part-time",
+      title: "仕事のあとに",
+      lines: [
+        { speaker: "narrator", text: "今日のシフトを終え、約束どおりの収入を受け取った。" },
+        { speaker: "player", text: "この収入を活動にも役立てていこう。" },
+      ],
+      choices: [],
+    },
+    practiceActionScene,
+    ...["vocal", "vocalLesson"].map((variant) => ({
+      ...practiceActionScene,
+      id: `practice_${variant}_action_scene`,
+      priority: 2,
+      triggerVariant: variant,
+      backgroundId: "voice_training",
+    })),
+    {
+      id: "rest_action_scene",
+      type: "common",
+      priority: 1,
+      repeatable: true,
+      trigger: "action",
+      triggerAction: "rest",
+      backgroundId: "myroom",
+      title: "ひと息ついて",
+      lines: [
+        { speaker: "narrator", text: "自宅でゆっくり体を休め、呼吸を整えた。" },
+        { speaker: "player", text: "焦らず、また次の一歩を踏み出そう。" },
+      ],
+      choices: [],
+    },
+    {
+      id: "rest_care_action_scene",
+      type: "common",
+      priority: 2,
+      repeatable: true,
+      trigger: "action",
+      triggerAction: "rest",
+      triggerVariant: "care",
+      backgroundId: "massage",
+      title: "ひと息ついて",
+      lines: [
+        { speaker: "narrator", text: "体のケアを受けて、疲れをほぐした。" },
+        { speaker: "player", text: "焦らず、また次の一歩を踏み出そう。" },
+      ],
+      choices: [],
+    },
+  );
 
   for (const member of members) {
     const metFlag = `met_${member.id}`;
@@ -435,9 +516,10 @@
         triggerAction: "spendTime",
         triggerVariant: "gift",
         characterId: member.id,
+        backgroundId: "cafe",
         title: `${member.label}への贈り物`,
         lines: [
-          { speaker: "narrator", text: `${member.label}に、感謝の気持ちを込めてプレゼントを渡した。` },
+          { speaker: "narrator", text: `${member.label}に、感謝の気持ちを込めてカフェでプレゼントを渡した。` },
           { speaker: member.id, text: "私のことを考えて選んでくれたんだね。ありがとう、大切にするよ。" },
         ],
         choices: [],
@@ -498,6 +580,7 @@
         requiredFlags: [metFlag],
         excludedFlags: [concernOpenedFlag],
       },
+      backgroundId: "cafe",
       title: `${member.label}の迷い`,
       lines: [
         { speaker: member.id, text: member.concernText },
@@ -549,6 +632,7 @@
         triggerAction: "spendTime",
         characterId: member.id,
         conditions: { promiseStatus: status },
+        backgroundId: "cafe",
         title: `${member.label}との約束`,
         lines: [{ speaker: member.id, text }],
         choices: [],
@@ -566,6 +650,7 @@
       conditions: {
         activeConcernId: concernId,
       },
+      backgroundId: "cafe",
       title: `${member.label}の話を聞く`,
       lines: [
         { speaker: member.id, text: "「この前の不安について、もう少し話してもいい？」" },
@@ -593,6 +678,7 @@
         type: "concern",
         trigger: "response",
         characterId: member.id,
+        backgroundId: "cafe",
         title: `${member.label}の返事`,
         lines: [{ speaker: member.id, text: choice.response }],
         choices: [],
@@ -615,6 +701,7 @@
         excludedFlags: [routeDecidedFlag],
         routeRetryReady: true,
       },
+      backgroundId: "cafe",
       title: `${member.label}との約束`,
       lines: [
         { speaker: member.id, text: member.romanceText },
@@ -665,6 +752,7 @@
           type: "route",
           trigger: "response",
           characterId: member.id,
+          backgroundId: "cafe",
           title: `${member.label}の返事`,
           lines: [
             ...(memoryText ? [{ speaker: member.id, text: memoryText }] : []),
@@ -680,6 +768,7 @@
         type: "route",
         trigger: "response",
         characterId: member.id,
+        backgroundId: "cafe",
         title: `${member.label}の返事`,
         lines: [{ speaker: member.id, text: reply }],
         choices: [],
@@ -701,6 +790,7 @@
         requiredFlags: [romanceFlag],
         excludedFlags: [`romance_growth_${member.id}`],
       },
+      backgroundId: "cafe",
       title: `${member.label}と見つけた答え`,
       lines: [
         { speaker: member.id, text: member.romanceReply },
@@ -764,6 +854,7 @@
         requiredFlags: [friendshipFlag],
         excludedFlags: [`friendship_growth_${member.id}`],
       },
+      backgroundId: "cafe",
       title: `${member.label}と交わした約束`,
       lines: [
         { speaker: member.id, text: member.friendshipText },
@@ -1008,10 +1099,10 @@
   }
 
   const annualStories = [
-    ["common_opening", 1, "新しい仲間として、今日から一歩ずつ積み重ねていこう。", false],
-    ["week_2_story", 3, "紗雪の丁寧な言葉に、自分も少しずつ応えたいと思った。", true],
-    ["week_4_story", 9, "莉子が抱えてきた役割を、みんなで分け合えたらいい。", true],
-    ["week_5_story", 15, "好きな音楽を通して、紗雪の新しい一面を知った。", true],
+    ["common_opening", 1, "新しい仲間として、一歩ずつ積み重ねていこう。", false],
+    ["week_2_story", 3, "アスミの丁寧な言葉に、自分も少しずつ応えたいと思った。", true],
+    ["week_4_story", 9, "ムラタが抱えてきた役割を、みんなで分け合えたらいい。", true],
+    ["week_5_story", 15, "好きな音楽を通して、アスミの新しい一面を知った。", true],
     ["week_7_story", 23, "重ねた声が自然に溶け合うまで、何度も確かめた。", true],
     ["common_midpoint", 27, "ここまでの時間を振り返り、残りの活動を思い描いた。", false],
     ["week_8_story", 31, "届いた言葉が、次のステージへ進む力になっている。", true],
@@ -1023,10 +1114,10 @@
     const source = annualSources.find((event) => event.id === sourceId);
     const lines = source.lines.map((line) => ({ ...line }));
     let title = source.title;
-    if (sourceId === "week_7_story") lines[0].text = "ライブのリハーサルで、莉子はサポートのコーラスを何度も確かめた。";
+    if (sourceId === "week_7_story") lines[0].text = "ライブのリハーサルで、ムラタはサポートのコーラスを何度も確かめた。";
     if (sourceId === "week_12_story") {
       title = "本番に向けた合図";
-      lines[0].text = "ワンマンを前に、紗雪はいつものように4人の手を重ねた。";
+      lines[0].text = "ワンマンを前に、アスミはいつものように4人の手を重ねた。";
     }
     const middleLine = { speaker: "player", text: middleText };
     if (portraitFlag === false) middleLine.portraitId = null;
@@ -1057,6 +1148,7 @@
         characterId: item.member,
         priority,
         conditions,
+        backgroundId: "studio",
         title: "今週のひとこと",
         lines: [{ speaker: item.member, text }],
         choices: [],
@@ -1067,27 +1159,44 @@
   const seasonConversations = [
     {
       week: 16, member: "member_b",
-      achieved: "前のシーズンは、決めた課題をやり遂げられたね。",
+      achieved: "仲間と一緒に課題をやり遂げられたね。みんなで目標を追いかけた時間が、自信になったよ。",
       unfinished: "前の課題は途中だったけど、積み重ねたことは残っているよ。",
+      unrecorded: "前の課題の記録は残っていないけれど、表現を磨く時間はこれからも作っていこう。",
       tired: "今日は疲れているみたい。表現を磨くためにも、まず休もうね。",
       close: "あなたと話すと新しい表現を試したくなるの。一緒に考えてくれる？",
-      normal: "紗雪、次のステージではどんな表現を試してみたい？",
+      normal: "アスミ、次のステージではどんな表現を試してみたい？",
     },
     {
       week: 28, member: "member_a",
-      achieved: "前のシーズンの課題、みんなで達成できたね。",
+      achieved: "前のシーズンの課題を達成できたね。目標を意識して積み重ねた時間が、表現の自信につながったよ。",
       unfinished: "前の課題は届かなかったけど、できたことも確かにあったよ。",
+      unrecorded: "前の課題の記録は残っていないけれど、できることから次の目標に取り組もう。",
       tired: "今は休むことを優先してね。活動はみんなで支えるから。",
       close: "無理をしていないか心配で。実は私も、仕事と活動の両立に迷っているんだ。",
-      normal: "莉子、最近忙しそうだけど、仕事と活動は両立できている？",
+      normal: "ムラタ、最近忙しそうだけど、仕事と活動は両立できている？",
     },
     {
       week: 44, member: "member_c",
-      achieved: "前の課題を達成できたの、ワンマンへの自信になったね。",
+      achieved: "前の課題を達成できたね。ここまで準備を重ねてきたことが、ワンマンへの自信になったよ。",
       unfinished: "前の課題は未達成だったけど、その経験もワンマンに持っていこう。",
+      unrecorded: "前の課題の記録は残っていないけれど、ワンマンに向けた準備を続けよう。",
       tired: "本番のためにも、疲れているときはちゃんと休もうね。",
       close: "あなたと一緒に、みんなの思い出が詰まったワンマンにしたいな。",
-      normal: "ひなた、ワンマンではどんな景色をみんなと見たい？",
+      normal: "ミダレ、ワンマンではどんな景色をみんなと見たい？",
+    },
+  ];
+  const seasonLiveResponses = [
+    {
+      category: "attended_success",
+      text: "前シーズンの主催ライブは好評だったね。みんなで積み重ねた成果が、ちゃんと届いていたよ。",
+    },
+    {
+      category: "group_success",
+      text: "前シーズンの主催ライブは好評だったよ。三人がステージで積み重ねた成果が、ちゃんと届いていたね。",
+    },
+    {
+      category: "needs_improvement",
+      text: "前シーズンの主催ライブには課題も残ったね。見つかったことを、次のステージに生かしていこう。",
     },
   ];
   for (const item of seasonConversations) {
@@ -1097,19 +1206,58 @@
         ["close", 40, item.close, { trustMin: 40 }],
         ["normal", 35, item.normal, {}],
       ]) {
-        events.push({
+        const event = {
           id: `campaign52_season_${item.week}_${achieved ? "achieved" : "unfinished"}_${kind}`,
           campaignWeeks: 52,
           type: "common",
           trigger: "weekStart",
           week: item.week,
+          seasonReflection: true,
           characterId: item.member,
           priority,
           conditions: { ...conditions, previousSeasonAchieved: achieved },
+          backgroundId: "studio",
           title: "シーズンを重ねて",
           lines: [
             { speaker: item.member, text: achieved ? item.achieved : item.unfinished },
             { speaker: kind === "normal" ? "player" : item.member, text },
+          ],
+          choices: [],
+        };
+        events.push(event);
+        for (const response of seasonLiveResponses) {
+          events.push({
+            ...event,
+            id: `${event.id}_live_${response.category}`,
+            priority: priority + 1,
+            conditions: { ...event.conditions, previousSeasonLiveCategory: response.category },
+            lines: [...event.lines, { speaker: item.member, text: response.text }],
+          });
+        }
+      }
+    }
+    for (const [kind, priority, text, conditions] of [
+      ["tired", 50, item.tired, { conditionMax: 30 }],
+      ["close", 40, item.close, { trustMin: 40 }],
+      ["normal", 35, item.normal, {}],
+    ]) {
+      for (const response of seasonLiveResponses) {
+        events.push({
+          id: `campaign52_season_${item.week}_unrecorded_${kind}_live_${response.category}`,
+          campaignWeeks: 52,
+          type: "common",
+          priority: priority + 1,
+          trigger: "weekStart",
+          week: item.week,
+          seasonReflection: true,
+          characterId: item.member,
+          conditions: { ...conditions, previousSeasonLiveCategory: response.category },
+          backgroundId: "studio",
+          title: "シーズンを重ねて",
+          lines: [
+            { speaker: item.member, text: item.unrecorded },
+            { speaker: kind === "normal" ? "player" : item.member, text },
+            { speaker: item.member, text: response.text },
           ],
           choices: [],
         });
@@ -1125,22 +1273,36 @@
     // 平年で1月1日が土曜日の暦を使い、週末を12月31日に合わせる。
     const date = new Date(Date.UTC(2022, 0, 8 + index * 7));
     const weekdayDate = new Date(Date.UTC(2022, 0, 5 + index * 7));
-    const venues = ["下北沢SHELTER", "渋谷LUMINE HALL", "高円寺HIGH", "新宿MARZ"];
+    const venues = ["下北沢BUNKER", "渋谷Moonlight", "高円寺DEEP", "新宿VAZE"];
     return Object.freeze({
       week,
       dateLabel: `${date.getUTCMonth() + 1}月${date.getUTCDate()}日（土）`,
       venue: venues[index % venues.length],
-      weekdayVenue: weekday ? "新宿LOFT" : null,
+      weekdayVenue: weekday ? "新宿RUST" : null,
       weekdayDateLabel: weekday ? `${weekdayDate.getUTCMonth() + 1}月${weekdayDate.getUTCDate()}日（水）` : null,
     });
   }));
   const guestGroups = Object.freeze({
-    guest_a: Object.freeze({ name: "Citrus Note", label: "シトラスノート", genre: "ポップロック", profile: "まっすぐな歌声が持ち味の3人組。" }),
-    guest_b: Object.freeze({ name: "Mellow Parade", label: "メロウパレード", genre: "シティポップ", profile: "柔らかなハーモニーで会場を包む。" }),
-    guest_c: Object.freeze({ name: "Lily Quartz", label: "リリークォーツ", genre: "王道アイドル", profile: "息の合ったダンスと華やかな衣装が人気。" }),
-    guest_d: Object.freeze({ name: "Neon Steps", label: "ネオンステップス", genre: "ダンス", profile: "切れのあるパフォーマンスで注目を集める。" }),
-    guest_e: Object.freeze({ name: "April Parade", label: "エイプリルパレード", genre: "アコースティック", profile: "等身大の歌詞を大切にするデュオ。" }),
-    guest_f: Object.freeze({ name: "Starry Picnic", label: "スターリーピクニック", genre: "ポップ", profile: "親しみやすいトークと明るい曲が魅力。" }),
+    guest_a: Object.freeze({ name: "シトラスノート", genre: "ポップロック", profile: "弾ける想い、まっすぐ君へ！" }),
+    guest_b: Object.freeze({ name: "メロウパレード", genre: "シティポップ", profile: "重なる歌声、ほどける心。" }),
+    guest_c: Object.freeze({ name: "Lily Quartz", genre: "王道アイドル", profile: "あなたのハートに永遠のきらめき。" }),
+    guest_d: Object.freeze({ name: "Neon Steps", genre: "ダンス", profile: "夜を照らす光のステップ。" }),
+    guest_e: Object.freeze({ name: "September Note", genre: "アコースティック", profile: "季節の余白にふたりの歌を。" }),
+    guest_f: Object.freeze({ name: "Starry Picnic", genre: "ギターポップ", profile: "星空の下で青春をひろげよう。" }),
+    guest_g: Object.freeze({ name: "NEONOVIX", genre: "シンセウェーブ", profile: "未来はネオン色。" }),
+    guest_h: Object.freeze({ name: "Iron Bloom", genre: "ダンスメタル", profile: "可憐に舞え、鋼鉄を鳴らせ。" }),
+    guest_i: Object.freeze({ name: "浪漫乙女倶楽部", genre: "80年代アイドル歌謡", profile: "時代が変わっても乙女のときめきは永遠。" }),
+    guest_j: Object.freeze({ name: "VIVIDØ", genre: "エレクトロニック", profile: "ジャンルを溶かせ。常識を壊せ。" }),
+    guest_k: Object.freeze({ name: "純白ノスタルジア", genre: "正統派アイドル", profile: "あの日のときめきはいつまでも純白。" }),
+    guest_l: Object.freeze({ name: "MIXTAPE GIRLZ", genre: "ヒップホップ", profile: "好きな音楽、全部混ぜちゃえ！" }),
+    guest_m: Object.freeze({ name: "ERROR!KA", genre: "デジタルハードコア", profile: "異常こそ正常。" }),
+    guest_n: Object.freeze({ name: "未来失踪", genre: "ニュー・ウェイヴ", profile: "あの頃、誰もが夢見た未来は、まだ完成していない。" }),
+    guest_o: Object.freeze({ name: "サクラパレット", genre: "青春ポップ", profile: "一人ひとりの色で満開の夢を咲かせよう。" }),
+    guest_p: Object.freeze({ name: "世界最後の放課後", genre: "ポストロック", profile: "世界が終わっても僕らの青春は終わらない。" }),
+    guest_q: Object.freeze({ name: "Pastel Ribbon", genre: "ガーリーポップ", profile: "ときめく気持ちをリボンで結んで。" }),
+    guest_r: Object.freeze({ name: "銀座ロマネスク", genre: "ムード歌謡", profile: "ネオンの街に女心の哀愁が響く。" }),
+    guest_s: Object.freeze({ name: "Stella Promise", genre: "ドラマチックポップ", profile: "満開の夢を咲かせよう。" }),
+    guest_t: Object.freeze({ name: "きゅん♡ぱにっく！", genre: "電波ソング", profile: "君のハートが緊急事態！" }),
   });
   const guestLiveConversations = Object.freeze({
     "要改善": Object.freeze({
@@ -1162,7 +1324,7 @@
   });
   const backgroundIds = new Set([
     "studio", "backstage", "stage", "street", "cafe", "office",
-    "station", "rooftop", "recording_booth", "riverside",
+    "station", "rooftop", "recording_booth", "riverside", "part-time", "myroom", "massage", "voice_training",
   ]);
   const backgroundPaths = Object.freeze({
     unset: "assets/images/backgrounds/unset.png",
@@ -1176,6 +1338,10 @@
     riverside: "assets/images/backgrounds/riverside.png",
     cafe: "assets/images/backgrounds/cafe.png",
     office: "assets/images/backgrounds/office.png",
+    "part-time": "assets/images/backgrounds/part-time.png",
+    myroom: "assets/images/backgrounds/myroom.png",
+    massage: "assets/images/backgrounds/massage.png",
+    voice_training: "assets/images/backgrounds/voice_training.png",
   });
   const portraitIds = new Set(["manager", ...members.map((member) => member.id)]);
   const portraitExpressions = new Set(["normal", "serious", "smile", "troubled"]);
@@ -1302,8 +1468,8 @@
     resolveStoryPortraitAt,
     weekdayLiveWeeks,
     members: Object.freeze(members.map((member) => Object.freeze(member))),
-    groupName: "Lumière",
-    managerName: "柊 直人",
+    groupName: "始発待ちアンダーグラウンド",
+    managerName: "安井俊介",
     characterLabels: Object.freeze(Object.fromEntries(members.map(({ id, label }) => [id, label]))),
     guestGroups,
     guestLiveConversations,
